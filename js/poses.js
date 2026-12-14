@@ -35,6 +35,9 @@ const plankLine = (th) => ({
   leg: { space: 'world', foot: [0.095, AY, AZ], pole: [0, -1, 0], toe: [0, -1, 0.3] },
 });
 
+// Dört ayak (eller ve dizler yerde) temel duruş.
+const QUAD = () => ({ pelvis: [0, 0.5, -0.3], pelvisRot: [PI / 2 - 0.12, 0, 0], spine: [0, 0, 0], head: [-0.25, 0, 0] });
+
 export const POSES = {
   // ---- Kol ----
   curl: (t) => {
@@ -186,6 +189,124 @@ export const POSES = {
     pelvis: [0, 0.115, -0.1], pelvisRot: [PI / 2 - 0.15 * t, 0, 0], spine: [-0.75 * t, 0, 0], head: [-0.3 * t, 0, 0],
     leg: { space: 'world', foot: [0.1, 0.05, -0.96], pole: [0, -1, 0], toe: [0, -0.1, -1], footUp: [0, -1, 0] },
     arm: { space: 'world', hand: [0.22, 0.04, 0.26], pole: [0.25, 0.4, -1] } }),
+  // ---- Ek hareketler ----
+  wide_pushup: (t) => ({ ...plankLine(deg(L(19, 1.2, t))),
+    arm: { space: 'world', hand: [0.42, 0.05, AZ + 1.28], pole: [1, 0.3, -0.5] } }),
+  diamond_pushup: (t) => ({ ...plankLine(deg(L(21.3, 1.5, t))),
+    arm: { space: 'world', hand: [0.05, 0.05, AZ + 1.27], pole: [0.6, 0.3, -1] } }),
+  pike_pushup: (t) => ({
+    pelvis: L3([0, 0.9, -0.14], [0, 0.84, -0.06], t), pelvisRot: [L(2.2, 2.5, t), 0, 0], spine: [0, 0, 0], head: [0.2, 0, 0],
+    leg: { space: 'world', foot: [0.095, 0.12, -0.45], pole: [0, -0.4, 1], toe: [0, -0.8, 0.6] },
+    arm: { space: 'world', hand: [0.24, 0.05, 0.42], pole: [1, 0.2, -0.3] } }),
+  squeeze_press: (t) => ({ ...supine(), leg: legBent(),
+    arm: { space: 'sw', hand: L3([-0.13, 0.2, 0.08], [-0.13, 0.61, 0.02], t), pole: [1, -0.6, 0.4], db: [0, 0, 1] } }),
+  one_arm_floor_press: (t) => ({ ...supine(), leg: legBent(),
+    armL: { space: 'sw', hand: L3([0.27, 0.29, 0.13], [0.03, 0.615, 0.03], t), pole: [1, -0.5, 0.4], db: [1, 0, 0] },
+    armR: { space: 'sw', hand: [-0.1, -0.06, 0.6], pole: [-1, 0, 0] } }),
+  one_arm_row: (t) => ({ ...hinge(0.95, 0.13, 0.9),
+    armL: { space: 'sw', hand: L3([0.02, -0.61, 0.04], [0.06, -0.3, -0.2], t), pole: [0.2, 0.3, -1], db: [0, 0.3, 1] },
+    armR: { space: 'world', hand: [-0.13, 0.58, 0.12], pole: [-1, 0.3, -0.5] } }),
+  renegade_row: (t) => {
+    const b = plankLine(deg(21.3));
+    return { ...b, leg: { ...b.leg, foot: [0.2, AY, AZ] },
+      armR: { space: 'world', hand: [-0.27, 0.07, AZ + 1.27], pole: [-0.55, 0.5, -1], db: [0, 0, 1] },
+      armL: { space: 'world', hand: L3([0.27, 0.07, AZ + 1.27], [0.27, 0.52, AZ + 1.1], t), pole: [0.2, 1, -0.6], db: [0, 0, 1] } };
+  },
+  prone_y: (t) => ({ pelvis: [0, 0.115, -0.1], pelvisRot: [PI / 2, 0, 0], spine: [-0.22 * t, 0, 0], head: [-0.15 * t, 0, 0],
+    leg: { space: 'pelvis', foot: [0.11, -0.86, -0.03], pole: [0, 0, 1], toe: [0, -1, 0.15] },
+    arm: { space: 'chest', dirU: [0.5, 1, -0.04 - 0.25 * t], dirF: [0.45, 1, -0.04 - 0.3 * t], pole: [1, -0.5, 0.3] } }),
+  arnold_press: (t) => ({ ...STAND, leg: legStand(0.12),
+    arm: { space: 'chest', hand: L3([0.1, 0.42, 0.2], [0.19, 0.975, 0.02], t), pole: L3([0.2, -1, 0.3], [1, -0.6, 0.1], t), db: [1, 0, 0] } }),
+  one_arm_press: (t) => ({ ...STAND, leg: legStand(0.13),
+    armL: { space: 'chest', hand: L3([0.42, 0.56, 0.12], [0.19, 0.975, 0.02], t), pole: [1, -0.6, 0.1], db: [1, 0, 0] },
+    armR: { space: 'chest', hand: [-0.19, -0.1, 0.05], pole: [-1, 0, -0.6] } }),
+  alt_curl: (t) => {
+    const a = deg(L(10, 140, t));
+    return { ...STAND, leg: legStand(),
+      armL: { space: 'chest', dirU: [0.06, -1, 0.02], dirF: [0.04, -cos(a), sin(a)], pole: [0, 0, -1], db: [1, 0, 0] },
+      armR: { space: 'chest', dirU: [-0.06, -1, 0.02], dirF: [-0.04, -0.985, 0.17], pole: [0, 0, -1], db: [1, 0, 0] } };
+  },
+  kickback: (t) => {
+    const k = deg(L(95, 5, t));
+    return { ...hinge(1.05, 0.14, 0.89),
+      arm: { space: 'chest', dirU: [0.05, -1, -0.15], dirF: [0, -cos(k), sin(k)], pole: [0, 0, -1], db: [0, sin(k), cos(k)] } };
+  },
+  skullcrusher: (t) => {
+    const c = deg(L(105, 5, t));
+    return { ...supine(), leg: legBent(),
+      arm: { space: 'sw', dirU: [0, 1, -0.12], dirF: [0, cos(c), -sin(c)], pole: [0, 0.2, 1], db: [1, 0, 0] } };
+  },
+  front_squat: (t) => ({ ...squatBase(t), arm: { space: 'chest', hand: [0.21, 0.4, 0.15], pole: [0.35, -1, 0.35], db: [0, 0, 1] } }),
+  split_squat: (t) => ({
+    pelvis: [0, L(0.84, 0.56, t), L(-0.33, -0.3, t)], pelvisRot: [0.08, 0, 0], spine: [0, 0, 0], head: [0, 0, 0],
+    legR: { space: 'world', foot: [-0.1, 0.08, 0], pole: [0, 0, 1], toe: [-0.08, 0, 1] },
+    legL: { space: 'world', foot: [0.1, 0.14, -0.72], pole: L3([0, -0.6, 0.8], [0, -1, 0.3], t), toe: [0, -0.75, 0.66] },
+    arm: armHang(0.07) }),
+  single_leg_rdl: (t) => ({
+    pelvis: [-0.05 * t, 0.93, -0.06 * t], pelvisRot: [L(0.02, 1.2, t), 0, 0], spine: [0, 0, 0], head: [-0.5 * t, 0, 0],
+    legR: { space: 'world', foot: [-0.08, 0.08, 0], pole: [0, 0, 1], toe: [-0.05, 0, 1] },
+    legL: { space: 'pelvis', foot: [0.1, -0.86, 0], pole: [0, 0, 1], toe: [0, 0, 1] },
+    arm: { space: 'sw', hand: [-0.02, -0.61, 0.05], pole: [0.3, 0, -1], db: [1, 0, 0] } }),
+  single_leg_bridge: (t) => {
+    const al = deg(L(0, 30, t));
+    return { pelvis: [0, 0.115 + 0.48 * sin(al), Z0 - 0.48 + 0.48 * cos(al)], pelvisRot: [-(PI / 2 + al), 0, 0],
+      spine: [0, 0, 0], head: [al, 0, 0],
+      legR: { space: 'world', foot: [-0.1, 0.08, Z0 + 0.42], pole: [0, 1, 0.3], toe: [-0.05, 0, 1] },
+      legL: { space: 'pelvis', foot: [0.1, -0.86 * cos(0.5), 0.86 * sin(0.5)], pole: [0, sin(0.5), cos(0.5)], toe: [0, sin(0.5), cos(0.5)] },
+      arm: { space: 'world', hand: [0.3, 0.04, Z0 + 0.12], pole: [1, 0.3, 0] } };
+  },
+  side_lunge: (t) => ({
+    pelvis: [0.5 * t, L(0.94, 0.6, t), -0.22 * t], pelvisRot: [L(0.02, 0.42, t), 0, 0], spine: [0, 0, 0], head: [-0.2 * t, 0, 0],
+    legR: { space: 'world', foot: [-0.1, 0.08, 0], pole: [-0.1, 0, 1], toe: [-0.1, 0, 1] },
+    legL: { space: 'world', foot: [L(0.1, 0.8, t), 0.08 + 0.06 * sin(PI * t), 0], pole: [0.5, 0, 1], toe: [0.3, 0, 1] },
+    arm: { space: 'sw', hand: [0.02, -0.6, 0.12], pole: [0.3, 0, -1], db: [0, 0, 1] } }),
+  single_leg_calf: (t) => {
+    const f = deg(30) * t;
+    return { pelvis: [-0.04, 0.94 + 0.052 * t, 0.046 * t], pelvisRot: [0.02, 0, 0], spine: [0, 0, 0], head: [0, 0, 0],
+      legR: { space: 'world', foot: [-0.08, L(0.08, 0.132, t), 0.046 * t], pole: [-0.05, 0, 1], toe: [-0.1, -sin(f), cos(f)] },
+      legL: { space: 'pelvis', foot: [0.1, -0.55, -0.25], pole: [0, 0, 1], toe: [0, -1, 0.2] },
+      arm: armHang(0.07) };
+  },
+  bicycle_crunch: (t) => ({ ...supine(), spine: [0.45, 0.5 * t, 0], head: [0.2, 0, 0],
+    legL: { space: 'pelvis', foot: L3([0.1, -0.42, 0.42], [0.1, -0.22, 0.4], t), pole: [0, -0.3, 1], toe: [0, 0.2, 1] },
+    legR: { space: 'pelvis', foot: L3([-0.1, -0.42, 0.42], [-0.1, -0.84, 0.16], t), pole: [0, -0.3, 1], toe: [0, 0.2, 1] },
+    arm: { space: 'chest', hand: [0.16, 0.55, 0.03], pole: [1, 0.1, -0.15] } }),
+  side_plank: (t) => {
+    const th = deg(16.6 + 0.4 * t), s = sin(th), c = cos(th);
+    return { pelvis: [0, 0.165 + 0.87 * s, AZ + 0.87 * c], pelvisBasis: { up: [0, s, c], front: [-1, 0, 0] }, spine: [0, 0, 0], head: [0, 0, 0],
+      leg: { space: 'pelvis', foot: [0.095, -0.86, 0], pole: [0, 0, 1], toe: [0, 0, 1] },
+      armL: { space: 'sw', dirU: [0, -1, 0], dirF: [-1, -0.03, 0.1], pole: [0.2, 0, -1] },
+      armR: { space: 'chest', dirU: [-0.1, -1, 0], dirF: [-0.1, -1, 0.05], pole: [0, 0, -1] } };
+  },
+  mountain_climber: (t) => {
+    const b = plankLine(deg(21.3));
+    return { ...b, legR: { ...b.leg, foot: [-0.095, AY, AZ], toe: [0, -1, 0.3] },
+      legL: { space: 'world', foot: L3([0.095, AY, AZ], [0.1, 0.16, AZ + 0.62], t), pole: L3([0, -1, 0], [0, -0.6, 1], t), toe: [0, -1, 0.3] },
+      arm: { space: 'world', hand: [0.27, 0.05, AZ + 1.27], pole: [0.55, 0.5, -1] } };
+  },
+  dead_bug: (t) => {
+    const g = deg(L(0, 75, t));
+    return { ...supine(),
+      legL: { space: 'pelvis', foot: L3([0.1, -0.43, 0.44], [0.1, -0.84, 0.14], t), pole: [0, 0.5, 1], toe: [0, 0.2, 1] },
+      legR: { space: 'pelvis', foot: [-0.1, -0.43, 0.44], pole: [0, 0.5, 1], toe: [0, 0.2, 1] },
+      armL: { space: 'sw', dirU: [0, 1, 0], dirF: [0, 1, 0], pole: [0, -0.3, -1] },
+      armR: { space: 'sw', dirU: [0, cos(g), -sin(g)], dirF: [0, cos(g), -sin(g)], pole: [0, -0.3, -1] } };
+  },
+  reverse_crunch: (t) => {
+    const a = 0.6 * t, lum = [0, 0.115, Z0 - 0.12];
+    return { pelvis: [0, lum[1] + 0.12 * sin(a), lum[2] + 0.12 * cos(a)], pelvisRot: [-(PI / 2 + a), 0, 0], spine: [a, 0, 0], head: [0, 0, 0],
+      leg: { space: 'pelvis', foot: L3([0.1, -0.42, 0.42], [0.1, -0.3, 0.4], t), pole: [0, 0.5, 1], toe: [0, 0.2, 1] },
+      arm: { space: 'world', hand: [0.3, 0.04, Z0 + 0.12], pole: [1, 0.3, 0] } };
+  },
+  bird_dog: (t) => ({ ...QUAD(),
+    legR: { space: 'world', foot: [-0.095, 0.06, -0.73], pole: [0, -1, 0.5], toe: [0, 0, -1], footUp: [0, -1, 0] },
+    legL: { space: 'world', foot: L3([0.095, 0.06, -0.73], [0.095, 0.5, -1.16], t), pole: [0, -1, 0.5 * (1 - t)], toe: [0, -0.2, -1], footUp: [0, -1, 0] },
+    armL: { space: 'world', hand: [0.2, 0.04, 0.18], pole: [0, 0.2, -1] },
+    armR: { space: 'world', hand: L3([-0.2, 0.04, 0.18], [-0.2, 0.57, 0.8], t), pole: [0, -1, -0.4] } }),
+  donkey_kick: (t) => ({ ...QUAD(),
+    legR: { space: 'world', foot: [-0.095, 0.06, -0.73], pole: [0, -1, 0.5], toe: [0, 0, -1], footUp: [0, -1, 0] },
+    legL: { space: 'world', foot: L3([0.095, 0.06, -0.73], [0.095, 0.93, -0.74], t), pole: L3([0, -1, 0.5], [0, -0.3, -1], t), toe: [0, 0.1, -1], footUp: [0, -1, 0] },
+    arm: { space: 'world', hand: [0.2, 0.04, 0.18], pole: [0, 0.2, -1] } }),
 };
 
 const mx = (v) => (v ? [-v[0], v[1], v[2]] : v);
@@ -206,7 +327,7 @@ export function norm(P) {
 // Normalleştirilmiş pozu sağ-sol aynalar (dönüşümlü hareketlerin öbür tarafı).
 export function mirror(P) {
   return { ...P,
-    pelvis: mx(P.pelvis), pelvisRot: mrot(P.pelvisRot), spine: mrot(P.spine), head: mrot(P.head),
+    pelvis: mx(P.pelvis), pelvisRot: P.pelvisRot && mrot(P.pelvisRot), spine: mrot(P.spine), head: mrot(P.head),
     armL: mirrorSpec(P.armR), armR: mirrorSpec(P.armL), legL: mirrorSpec(P.legR), legR: mirrorSpec(P.legL),
     dbBoth: P.dbBoth ? { ...P.dbBoth, axis: mx(P.dbBoth.axis), off: mx(P.dbBoth.off) } : undefined };
 }

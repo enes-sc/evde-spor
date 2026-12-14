@@ -47,6 +47,11 @@ function orient(g, pos, y, front) {
 }
 const place = (g, a, b, front) => orient(g, a, b.clone().sub(a), front);
 
+function basisQ(b) {
+  const y = V(b.up).normalize(), z = V(b.front).normalize(), x = new THREE.Vector3().crossVectors(y, z);
+  return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+}
+
 function makeDumbbell() {
   const g = new THREE.Group();
   const steel = mat(0xcfd4dc, { metalness: 0.95, roughness: 0.22 });
@@ -143,7 +148,7 @@ class Figure {
 
   apply(P) {
     const e = (r) => new THREE.Quaternion().setFromEuler(new THREE.Euler(r[0], r[1], r[2], 'YXZ'));
-    const pp = V(P.pelvis), qP = e(P.pelvisRot), qC = qP.clone().multiply(e(P.spine)), qH = qC.clone().multiply(e(P.head));
+    const pp = V(P.pelvis), qP = P.pelvisBasis ? basisQ(P.pelvisBasis) : e(P.pelvisRot), qC = qP.clone().multiply(e(P.spine)), qH = qC.clone().multiply(e(P.head));
     const lum = pp.clone().add(new THREE.Vector3(0, 0.12, 0).applyQuaternion(qP));
     this.pelvis.position.copy(pp); this.pelvis.quaternion.copy(qP);
     this.abd.position.copy(lum); this.abd.quaternion.copy(qP).slerp(qC, 0.5);

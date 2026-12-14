@@ -1,7 +1,8 @@
-import { EX, MAIN, DAYS, WEEKDAYS, WARMUP, STRETCH, AUX_SEC, MUSCLE } from './data.js';
+import { EX, MAIN, REGIONS, WEEKDAYS, WARMUP, STRETCH, AUX_SEC, MUSCLE } from './data.js';
 import { S, save, replaceAll, resetAll, ymd, dayIdx, hasDb, weights, progOf, fmtTarget, applyProgress, streak, weekDone,
   techLabel, tempoFor, setXP, better, fmtSet, replay, levelOf, weekGoal, badges, nextIdx, gapDays, doneToday,
-  deloadActive, deloadDue, startDeload, snoozeDeload, setsFor, historyOf, forecast } from './store.js';
+  deloadActive, deloadDue, startDeload, snoozeDeload, setsFor, historyOf, forecast,
+  planDays, setStars, reshuffle, allocate, defStars } from './store.js';
 import { Viewer } from './rig.js';
 import { say, hush, keepAwake } from './voice.js';
 
@@ -9,8 +10,10 @@ const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app'), tabs = $('#tabs');
 let viewer = null;
 const view = () => (viewer ??= new Viewer());
-let route = { name: 'today' };
+let route = { name: S.stars ? 'today' : 'goals' };
 let selDay = nextIdx();
+let draft = { ...(S.stars || defStars()) };
+let lastRoute = '';
 let W = null; // süren antrenman
 
 const IC = {
@@ -41,7 +44,7 @@ function estMin(day) {
 
 // ---------- Ekranlar ----------
 function today() {
-  const t = dayIdx(), done = weekDone(), day = DAYS[selDay], nx = nextIdx(), R = replay(), lv = levelOf(R.xp), g = weekGoal(R), gap = gapDays();
+  const t = dayIdx(), done = weekDone(), day = planDays()[selDay], nx = nextIdx(), R = replay(), lv = levelOf(R.xp), g = weekGoal(R), gap = gapDays();
   const date = new Date().toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' });
   let banner = '';
   if (deloadDue()) banner = `<section class="card padc notice"><b>Hafif hafta zamanı</b><p>Yaklaşık 5 haftadır düzenli çalışıyorsun. Bir hafta boyunca her hareketten bir set azaltıp hedefleri sabit tutmanı öneririm; kaslar toparlanır, sonra daha rahat ilerlersin.</p>
@@ -65,15 +68,25 @@ function today() {
     <button class="btn primary" data-act="start">Antrenmana Başla</button>
   </section>
   <h3 class="sect">Başka antrenman seç</h3>
-  <div class="picker">${DAYS.map((d, i) => `<button class="${i === selDay ? 'on' : ''}" data-act="day" data-i="${i}">${d.title}${i === nx ? '<em>sıradaki</em>' : ''}</button>`).join('')}</div>`;
+  <div class="picker">${planDays().map((d, i) => `<button class="${i === selDay ? 'on' : ''}" data-act="day" data-i="${i}">${i + 1}. ${d.title}${i === nx ? '<em>sıradaki</em>' : ''}</button>`).join('')}</div>`;
 }
 
 function library() {
-  const seen = new Set();
-  const groups = DAYS.slice(0, 6).map((d) => ({ title: d.title, items: d.items.filter((id) => !seen.has(id) && seen.add(id)) }));
-  groups.push({ title: 'Tüm Vücut', items: ['thruster'] }, { title: 'Isınma', items: WARMUP }, { title: 'Esneme', items: STRETCH });
+  const groups = [...REGIONS.map((r) => ({ title: r.name, items: r.pool })), { title: 'Isınma', items: WARMUP }, { title: 'Esneme', items: STRETCH }];
   return `<header class="top"><div><p class="eyebrow">${MAIN.length} hareket</p><h1>Hareketler</h1></div></header>
   ${groups.map((g) => `<h3 class="sect">${g.title}</h3><section class="card"><ul class="exlist">${g.items.map((id) => { const ex = EX[id]; return exRow(ex, `${equipLabel(ex)} · ${ex.prim.map((m) => MUSCLE[m]).join(', ')}`); }).join('')}</ul></section>`).join('')}`;
+}
+
+// Bölgelere yıldız verilen hedef ekranı; program buna göre kurulur.
+function goals() {
+  const n = allocate(draft);
+  return `<div class="goals"><p class="eyebrow">Programını kuralım</p><h1>Hedeflerin</h1>
+  <p class="meta">Her bölgeye ne kadar geliştirmek istediğine göre yıldız ver. 1 yıldız korur, 3 yıldız dengeli çalışır, 5 yıldız o bölgeyi öne alır.</p>
+  <section class="card"><ul class="rows stars">${REGIONS.map((r) => `<li><div><span>${r.name}</span><small>haftada ${n[r.id]} hareket</small></div>
+    <div class="starrow" role="group" aria-label="${r.name}">${[1, 2, 3, 4, 5].map((k) => `<button class="${k <= draft[r.id] ? 'on' : ''}" data-act="star" data-r="${r.id}" data-n="${k}" aria-label="${k} yıldız">${svg('star')}</button>`).join('')}</div></li>`).join('')}</ul></section>
+  <p class="note">Haftada 7 antrenman, her biri 4 hareket. ${S.stars ? 'Program yeniden kurulur; kayıtların ve hareket hedeflerin korunur.' : 'Yıldızları sonra Ayarlar\'dan değiştirebilirsin.'}</p>
+  <button class="btn primary" data-act="saveGoals">Programı Hazırla</button>
+  ${S.stars ? '<button class="btn ghost" data-act="home">Vazgeç</button>' : ''}</div>`;
 }
 
 // Tek serili çubuk grafik: son 10 seansın puanı. Çubuğa dokununca ayrıntı görünür.
@@ -139,6 +152,8 @@ function settings() {
   <section class="card"><ul class="rows opts">
     <li><div><b>Dinlenme süresi</b><span>Setler arasında</span></div><div class="mini"><button data-act="rest" data-d="-15">−</button><b>${st.rest} sn</b><button data-act="rest" data-d="15">+</button></div></li>
     ${tog('voice', 'Sesli yönlendirme', 'Türkçe komutlar')}${tog('warmup', 'Isınma', 'Başta 3 hareket')}${tog('stretch', 'Esneme', 'Sonda 3 hareket')}
+    <li data-act="goals"><div><b>Hedeflerimi düzenle</b><span>Bölge yıldızları ve program</span></div>${svg('chev', 'dim')}</li>
+    <li data-act="shuffle"><div><b>Hareketleri yenile</b><span>Aynı yıldızlarla farklı hareketler; 4 haftada bir kendiliğinden yenilenir</span></div>${svg('chev', 'dim')}</li>
     ${deloadActive() ? '<li data-act="endDeload"><div><b>Hafif haftayı bitir</b><span>Normal set sayısına dön</span></div></li>' : '<li data-act="deload"><div><b>Hafif hafta başlat</b><span>7 gün boyunca birer set eksik</span></div></li>'}
   </ul></section>
   <h3 class="sect">Veri</h3>
@@ -165,7 +180,7 @@ function doneScreen(r) {
 
 // ---------- Antrenman ----------
 function startWorkout(di) {
-  const day = DAYS[di], steps = [];
+  const day = planDays()[di], steps = [];
   if (S.settings.warmup) for (const id of WARMUP) steps.push({ kind: 'aux', ex: EX[id], sec: AUX_SEC, sect: 'Isınma' });
   for (const id of day.items) { const ex = EX[id], p = planOf(ex); for (let s = 1; s <= p.sets; s++) steps.push({ kind: 'set', ex, set: s, of: p.sets, target: p.target, w: p.w, sect: day.title }); }
   if (S.settings.stretch) for (const id of STRETCH) steps.push({ kind: 'aux', ex: EX[id], sec: AUX_SEC, sect: 'Esneme' });
@@ -227,7 +242,7 @@ function afterSet() {
 function next() { stopTimer(); W.i++; if (W.i >= W.steps.length) return finish(); enterStep(); }
 function finish() {
   stopTimer();
-  const day = DAYS[W.di], notes = [], items = [], prs = [], had = new Set(badges().filter((b) => b.on).map((b) => b.id));
+  const day = planDays()[W.di], notes = [], items = [], prs = [], had = new Set(badges().filter((b) => b.on).map((b) => b.id));
   const lvl0 = levelOf(replay().xp).lvl;
   let gain = 0;
   for (const [id, sets] of Object.entries(W.res)) {
@@ -237,7 +252,7 @@ function finish() {
     if (W.newPR[id]) prs.push({ name: ex.name, text: fmtSet(ex, W.newPR[id]) });
   }
   const dur = Math.round((Date.now() - W.t0) / 1000);
-  if (items.length) { S.log.push({ date: ymd(), day: W.di, title: day.title, dur, items }); S.ptr = (W.di + 1) % DAYS.length; if (!W.deload) S.since += 1; save(); }
+  if (items.length) { S.log.push({ date: ymd(), day: W.di, title: day.title, dur, items }); S.ptr = (W.di + 1) % 7; if (!W.deload) S.since += 1; save(); }
   const xp = replay().xp, lvlUp = levelOf(xp).lvl > lvl0, nb = badges().filter((b) => b.on && !had.has(b.id));
   keepAwake(false);
   say(`Antrenman tamamlandı. Eline sağlık.${lvlUp ? ` Seviye ${levelOf(xp).lvl} oldun.` : ''}${nb.length ? ` Yeni rozet: ${nb[0].name}.` : ''}`);
@@ -288,7 +303,7 @@ function renderPlay() {
 // ---------- Çizim ve olaylar ----------
 const TABS = [['today', 'Bugün', 'today'], ['lib', 'Hareketler', 'lib'], ['prog', 'İlerleme', 'prog'], ['set', 'Ayarlar', 'set']];
 function render() {
-  const n = route.name, full = n === 'play' || n === 'done' || n === 'ex';
+  const n = route.name, full = n === 'play' || n === 'done' || n === 'ex' || n === 'goals';
   if (n !== 'play' && n !== 'ex') viewer?.unmount();
   document.body.classList.toggle('full', full);
   tabs.innerHTML = TABS.map(([r, label, ic]) => `<button class="${n === r ? 'on' : ''}" data-act="tab" data-r="${r}">${svg(ic)}<span>${label}</span></button>`).join('');
@@ -297,9 +312,10 @@ function render() {
       <div class="stage" id="stage"></div><div class="panel" id="panel"></div></div>`;
     return;
   }
-  app.innerHTML = n === 'today' ? today() : n === 'lib' ? library() : n === 'prog' ? progress() : n === 'set' ? settings() : n === 'done' ? doneScreen(route.r) : detail(route.id);
+  app.innerHTML = n === 'today' ? today() : n === 'lib' ? library() : n === 'prog' ? progress() : n === 'set' ? settings() : n === 'done' ? doneScreen(route.r) : n === 'goals' ? goals() : detail(route.id);
   if (n === 'ex') { const ex = EX[route.id]; view().mount($('#stage')); view().show({ ...ex, tempo: ex.aux ? ex.tempo : tempoFor(ex) }, hasDb(ex) ? progOf(ex).w : 0); }
-  window.scrollTo(0, 0);
+  if (lastRoute !== n + (route.id || '')) window.scrollTo(0, 0);
+  lastRoute = n + (route.id || '');
 }
 
 document.addEventListener('click', (e) => {
@@ -312,6 +328,10 @@ document.addEventListener('click', (e) => {
     case 'back': route = route.from || { name: 'lib' }; return render();
     case 'home': route = { name: 'today' }; return render();
     case 'start': return startWorkout(selDay);
+    case 'goals': draft = { ...(S.stars || defStars()) }; route = { name: 'goals' }; return render();
+    case 'star': draft[d.r] = +d.n; return render();
+    case 'saveGoals': setStars(draft); selDay = 0; route = { name: 'today' }; return render();
+    case 'shuffle': reshuffle(); selDay = nextIdx(); route = { name: 'today' }; return render();
     case 'quit': return quit();
     case 'inc': case 'dec': W.val = Math.max(0, W.val + (a === 'inc' ? 1 : -1)); $('#val').textContent = W.val; return;
     case 'w': W.w = +d.w; return renderPlay();
@@ -342,7 +362,7 @@ document.addEventListener('click', (e) => {
       l.click(); setTimeout(() => URL.revokeObjectURL(url), 5000); return;
     }
     case 'import': return $('#imp').click();
-    case 'reset': if (confirm('Tüm antrenman kayıtları ve hedefler silinsin mi? Bu işlem geri alınamaz.')) { resetAll(); selDay = nextIdx(); render(); } return;
+    case 'reset': if (confirm('Tüm antrenman kayıtları ve hedefler silinsin mi? Bu işlem geri alınamaz.')) { resetAll(); selDay = 0; draft = defStars(); route = { name: 'goals' }; render(); } return;
   }
 });
 document.addEventListener('change', async (e) => {
