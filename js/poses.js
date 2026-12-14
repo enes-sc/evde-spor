@@ -307,6 +307,40 @@ export const POSES = {
     legR: { space: 'world', foot: [-0.095, 0.06, -0.73], pole: [0, -1, 0.5], toe: [0, 0, -1], footUp: [0, -1, 0] },
     legL: { space: 'world', foot: L3([0.095, 0.06, -0.73], [0.095, 0.93, -0.74], t), pole: L3([0, -1, 0.5], [0, -0.3, -1], t), toe: [0, 0.1, -1], footUp: [0, -1, 0] },
     arm: { space: 'world', hand: [0.2, 0.04, 0.18], pole: [0, 0.2, -1] } }),
+  // ---- Yan karın ve bel ----
+  side_bend: (t) => ({ pelvis: [-0.03 * t, 0.94, 0], pelvisRot: [0.02, 0, 0], spine: [0, 0, -0.38 * t], head: [0, 0, 0.15 * t],
+    leg: legStand(0.13),
+    armL: { space: 'sw', hand: [0.06, -0.612, 0.02], pole: [0.2, 0, -1], db: [0, 0, 1] },
+    armR: { space: 'chest', hand: [-0.17, 0.55, 0], pole: [-1, 0.1, -0.3] } }),
+  woodchop: (t) => {
+    const c = L3([0.12, 0.62, 0.3], [-0.1, -0.02, 0.34], t);
+    return { pelvis: [0, L(0.94, 0.84, t), -0.08 * t], pelvisRot: [0.02 + 0.12 * t, 0, 0], spine: [0.25 * t, L(0.5, -0.55, t), 0], head: [0, L(-0.2, 0.2, t), 0],
+      leg: { space: 'world', foot: [0.16, 0.08, 0], pole: [0.25, 0, 1], toe: [0.2, 0, 1] },
+      armL: { space: 'chest', hand: [c[0] + 0.06, c[1], c[2]], pole: [1, -0.6, -0.2] },
+      armR: { space: 'chest', hand: [c[0] - 0.06, c[1], c[2]], pole: [-1, -0.6, -0.2] },
+      dbBoth: { axis: [1, 0, 0], space: 'chest', off: [0, 0, 0] } };
+  },
+  heel_touch: (t) => ({ ...supine(), spine: [0.3, 0, -0.3 * t], head: [0.2, 0, 0], leg: legBent(),
+    arm: { space: 'chest', hand: [0.27, -0.25, 0.01], pole: [1, 0, -0.3] } }),
+  side_plank_dip: (t) => {
+    const tp = deg(L(16.6, 10, t)), tc = Math.asin((1.35 * sin(deg(16.6)) - 0.99 * sin(tp)) / 0.36), s = sin(tp), c = cos(tp);
+    return { pelvis: [0, 0.165 + 0.87 * s, AZ + 0.87 * c], pelvisBasis: { up: [0, s, c], front: [-1, 0, 0] }, spine: [0, 0, tc - tp], head: [0, 0, -(tc - tp) * 0.5],
+      leg: { space: 'pelvis', foot: [0.095, -0.86, 0], pole: [0, 0, 1], toe: [0, 0, 1] },
+      armL: { space: 'sw', dirU: [0, -1, 0], dirF: [-1, -0.03, 0.1], pole: [0.2, 0, -1] },
+      armR: { space: 'chest', hand: [-0.2, -0.08, 0.08], pole: [-1, 0, -0.5] } };
+  },
+  side_leg_raise: (t) => {
+    const b = L(0.02, 0.6, t);
+    return { pelvis: [0, 0.17, -0.1], pelvisBasis: { up: [0, 0, 1], front: [-1, 0, 0] }, spine: [0, 0, 0], head: [0, 0, 0],
+      legL: { space: 'pelvis', foot: [0.095, -0.86, 0], pole: [0, 0, 1], toe: [0, 0, 1] },
+      legR: { space: 'pelvis', foot: [-0.095 - 0.86 * sin(b), -0.86 * cos(b), 0], pole: [0, 0, 1], toe: [0, 0, 1] },
+      armL: { space: 'chest', dirU: [0.15, 1, 0], dirF: [-0.3, 1, 0.2], pole: [1, 0, -0.2] },
+      armR: { space: 'chest', hand: [0.14, 0.22, 0.32], pole: [-0.3, -1, -0.3] } };
+  },
+  high_knees: (t) => ({ ...STAND,
+    legR: legStand(-0.1), legL: { space: 'pelvis', foot: L3([0.1, -0.86, 0], [0.1, -0.44, 0.3], t), pole: [0, 0, 1], toe: [0, -0.3 * t, 1] },
+    armL: { space: 'chest', dirU: [0.06, -1, -0.25 * t], dirF: [0.02, -0.6, 0.8 - 0.5 * t], pole: [0, 0, -1] },
+    armR: { space: 'chest', dirU: [-0.06, -1, 0.3 * t], dirF: [-0.02, -0.6 + 0.4 * t, 0.8], pole: [0, 0, -1] } }),
 };
 
 const mx = (v) => (v ? [-v[0], v[1], v[2]] : v);
@@ -329,5 +363,6 @@ export function mirror(P) {
   return { ...P,
     pelvis: mx(P.pelvis), pelvisRot: P.pelvisRot && mrot(P.pelvisRot), spine: mrot(P.spine), head: mrot(P.head),
     armL: mirrorSpec(P.armR), armR: mirrorSpec(P.armL), legL: mirrorSpec(P.legR), legR: mirrorSpec(P.legL),
+    pelvisBasis: P.pelvisBasis && { up: mx(P.pelvisBasis.up), front: mx(P.pelvisBasis.front) },
     dbBoth: P.dbBoth ? { ...P.dbBoth, axis: mx(P.dbBoth.axis), off: mx(P.dbBoth.off) } : undefined };
 }

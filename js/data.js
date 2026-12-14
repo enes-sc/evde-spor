@@ -109,7 +109,7 @@ const list = [
     tips: ['Tek ayak üzerinde dur; gerekirse duvardan denge al.', 'Parmak ucunda olabildiğince yüksel.', 'Topuğu yavaşça indir.'] },
   { id: 'bicycle_crunch', name: 'Bisiklet Mekik', alt: true, noTempo: true, equip: 'bw', prim: ['yan_karin', 'karin'], sec: [], range: [16, 30], sets: 3, tempo: [0.8, 0.2, 0.8, 0.05], cam: cam(FLOOR, { az: 50, el: 22 }),
     tips: ['Eller kulakların yanında, omuzlar yerden kalkık.', 'Bir dizi çekerken karşı omzu o dize döndür.', 'Öbür bacak yere değmeden uzanır; her dönüş bir tekrar.'] },
-  { id: 'side_plank', name: 'Yan Plank', equip: 'bw', timed: true, prim: ['yan_karin'], sec: ['karin', 'omuz'], range: [20, 60], sets: 2, tempo: [2, 0, 2, 0], cam: cam(FLOOR, { az: 100, el: 12 }),
+  { id: 'side_plank', name: 'Yan Plank', equip: 'bw', timed: true, prim: ['yan_karin'], sec: ['karin', 'omuz'], range: [20, 60], sets: 2, tempo: [2, 0, 2, 0], cam: cam(FLOOR, { az: 250, el: 12 }),
     tips: ['Dirsek omzun tam altında, ayaklar üst üste.', 'Baştan topuğa düz çizgi; kalça düşmesin.', 'Her sette yan değiştir.'] },
   { id: 'mountain_climber', name: 'Dağ Tırmanışı', alt: true, noTempo: true, equip: 'bw', prim: ['karin'], sec: ['omuz', 'on_bacak'], range: [20, 40], sets: 3, tempo: [0.35, 0.05, 0.35, 0.05], cam: cam(FLOOR, { az: 62 }),
     tips: ['Şınav pozisyonunda başla.', 'Dizleri sırayla göğse çek; kalça yükselmesin.', 'Her diz çekişi bir tekrar.'] },
@@ -122,6 +122,18 @@ const list = [
   { id: 'donkey_kick', name: 'Geri Tekme', alt: true, each: true, equip: 'bw', prim: ['kalca'], sec: ['arka_bacak'], range: [12, 20], sets: 3, tempo: [1.0, 0.6, 1.2, 0.2], cam: cam(FLOOR, { w: 2.2, h: 1.5, target: [0, 0.45, -0.2] }),
     tips: ['Eller ve dizler yerde.', 'Diz bükülü, topuğu tavana doğru it.', 'Bel çukurlaşmasın; kalçayı sıkarak kaldır.'] },
 
+  // ---- Yan karın ve bel ----
+  { id: 'side_bend', name: 'Dambıllı Yana Eğilme', alt: true, each: true, bottom: true, equip: 'db1', startW: 7, prim: ['yan_karin'], sec: ['bel'], range: [12, 20], sets: 3, tempo: [1.5, 0.3, 1.3, 0.2], cam: cam(STAND, { az: 10 }),
+    tips: ['Tek elde dambıl, öbür el başın arkasında.', 'Dambılı bacağın yanından dizine doğru indirerek yana eğil; öne ya da arkaya yatma.', 'Karşı taraftaki yan karnı sıkarak doğrul; bir tarafı bitirip el değiştir.'] },
+  { id: 'woodchop', name: 'Odun Kesme', alt: true, each: true, bottom: true, equip: 'db1', startW: 5, prim: ['yan_karin'], sec: ['karin', 'omuz', 'on_bacak'], range: [10, 16], sets: 3, tempo: [1.2, 0.2, 1.5, 0.2], cam: cam(STAND, { az: 20, h: 2.3, target: [0, 1.0, 0] }),
+    tips: ['Dambılı iki elle bir omzunun üstünde tut.', 'Gövdeyi döndürüp hafif çömelerek dambılı çaprazdaki kalçanın dışına indir.', 'Aynı yoldan kontrollü kaldır; bir tarafı bitirip yön değiştir.'] },
+  { id: 'heel_touch', name: 'Topuğa Dokunma', alt: true, noTempo: true, equip: 'bw', prim: ['yan_karin'], sec: ['karin'], range: [20, 40], sets: 3, tempo: [0.7, 0.2, 0.7, 0.05], cam: cam(FLOOR, { az: 20, el: 35, w: 1.9 }),
+    tips: ['Sırtüstü yat, dizler bükülü, omuzlar yerden hafif kalkık.', 'Yana eğilerek bir elinle aynı taraftaki topuğa uzan.', 'Ortaya dönmeden öbür tarafa geç; her dokunuş bir tekrar.'] },
+  { id: 'side_plank_dip', name: 'Yan Plank Kalça İndirme', each: true, bottom: true, equip: 'bw', prim: ['yan_karin'], sec: ['omuz', 'kalca'], range: [8, 16], sets: 2, tempo: [1.3, 0.2, 1.1, 0.5], cam: cam(FLOOR, { az: 250, el: 12 }),
+    tips: ['Yan plank pozisyonu: dirsek omzun altında.', 'Kalçayı yere doğru indir, yere değdirmeden geri kaldır.', 'Bir tarafın tekrarlarını bitirip öbür yana dön.'] },
+  { id: 'side_leg_raise', name: 'Yan Yatarak Bacak Kaldırma', each: true, equip: 'bw', prim: ['kalca'], sec: ['yan_karin'], range: [12, 20], sets: 3, tempo: [1.1, 0.5, 1.4, 0.2], cam: cam(FLOOR, { az: 250, el: 14, w: 2.4 }),
+    tips: ['Yan yat, alttaki kol başın altında, vücut düz.', 'Üstteki bacağı düz tutarak yukarı kaldır; parmak ucu ileri bakar.', 'Yavaşça indir; bir tarafı bitirip öbür yana dön.'] },
+
   // Isınma ve esneme (kayıt tutulmaz)
   { id: 'arm_circles', name: 'Kol Çevirme', equip: 'bw', aux: true, prim: ['omuz'], sec: [], tempo: [1.2, 0, 1.2, 0], cam: cam(STAND, { az: 28, w: 2.0 }),
     tips: ['Kollar yanlara açık; küçükten büyüğe daireler çiz.'] },
@@ -129,6 +141,8 @@ const list = [
     tips: ['Ayaklar sabit; gövdeyi sağa ve sola rahatça döndür.'] },
   { id: 'bw_squat', name: 'Serbest Squat', equip: 'bw', aux: true, prim: ['on_bacak', 'kalca'], sec: [], tempo: [1.3, 0.2, 1.1, 0.2], cam: cam(STAND, { az: 55, target: [0, 0.8, 0] }),
     tips: ['Ağırlıksız, rahat tempoda squat; kollar öne uzanır.'] },
+  { id: 'high_knees', name: 'Yerinde Diz Çekme', equip: 'bw', aux: true, alt: true, prim: ['on_bacak'], sec: ['karin', 'baldir'], tempo: [0.28, 0.04, 0.28, 0.04], cam: cam(STAND, { az: 50 }),
+    tips: ['Yerinde hızlı tempoda dizleri sırayla bel hizasına çek; kollar koşar gibi çalışır.'] },
   { id: 'forward_fold', name: 'Öne Eğilme', equip: 'bw', aux: true, prim: ['arka_bacak'], sec: ['bel'], tempo: [2.5, 0, 2.5, 0], cam: cam(STAND, { az: 70, target: [0, 0.75, 0] }),
     tips: ['Kalçadan öne katlan, kolları serbest bırak; arka bacağı esnet.'] },
   { id: 'child_pose', name: 'Çocuk Pozu', equip: 'bw', aux: true, prim: ['bel', 'sirt'], sec: ['omuz'], tempo: [2.5, 0, 2.5, 0], cam: cam(FLOOR, { w: 1.9 }),
@@ -142,6 +156,8 @@ export const MAIN = list.filter((e) => !e.aux);
 export const WARMUP = ['arm_circles', 'torso_twist', 'bw_squat'];
 export const STRETCH = ['forward_fold', 'child_pose', 'cobra'];
 export const AUX_SEC = 30;
+// Yağ yakım bitirişi: 8 × 30 sn, aralıksız.
+export const FINISHER = ['high_knees', 'mountain_climber', 'bw_squat', 'bicycle_crunch', 'high_knees', 'mountain_climber', 'bw_squat', 'bicycle_crunch'];
 
 export const WEEKDAYS = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 // Antrenman döngüsü: sırayla yapılır, kaçırılan gün sırayı bozmaz.
@@ -158,10 +174,11 @@ export const DAYS = [
 // Geliştirme bölgeleri ve hareket havuzları (her hareket tek bölgede).
 export const REGIONS = [
   { id: 'gogus', name: 'Göğüs', pool: ['floor_press', 'sinav', 'floor_fly', 'squeeze_press', 'wide_pushup', 'one_arm_floor_press'] },
-  { id: 'sirt', name: 'Sırt', pool: ['row', 'pullover', 'one_arm_row', 'superman', 'renegade_row', 'prone_y', 'bird_dog'] },
+  { id: 'sirt', name: 'Sırt', pool: ['row', 'pullover', 'one_arm_row', 'renegade_row', 'prone_y'] },
   { id: 'omuz', name: 'Omuz', pool: ['shoulder_press', 'lateral_raise', 'reverse_fly', 'arnold_press', 'front_raise', 'one_arm_press', 'pike_pushup'] },
   { id: 'kol', name: 'Kol', pool: ['curl', 'triceps_ext', 'hammer', 'kickback', 'alt_curl', 'skullcrusher', 'diamond_pushup'] },
-  { id: 'karin', name: 'Karın', pool: ['crunch', 'plank', 'leg_raise', 'russian_twist', 'bicycle_crunch', 'dead_bug', 'reverse_crunch', 'side_plank', 'mountain_climber'] },
+  { id: 'karin', name: 'Karın (ön)', short: 'Karın', pool: ['crunch', 'plank', 'leg_raise', 'reverse_crunch', 'dead_bug', 'mountain_climber'] },
+  { id: 'yan', name: 'Yan karın ve bel', short: 'Yan karın', pool: ['russian_twist', 'side_bend', 'bicycle_crunch', 'superman', 'woodchop', 'side_plank', 'heel_touch', 'bird_dog', 'side_plank_dip', 'side_leg_raise'] },
   { id: 'kalca', name: 'Kalça', pool: ['glute_bridge', 'rdl', 'single_leg_bridge', 'sumo_squat', 'donkey_kick', 'single_leg_rdl'] },
   { id: 'bacak', name: 'Bacak', pool: ['squat', 'reverse_lunge', 'split_squat', 'front_squat', 'side_lunge', 'thruster'] },
   { id: 'baldir', name: 'Baldır', pool: ['calf_raise', 'single_leg_calf'] },

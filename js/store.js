@@ -3,7 +3,7 @@ import { EX, REGIONS } from './data.js';
 
 const KEY = 'evdespor.v1';
 const def = () => ({
-  v: 1, settings: { weights: [3, 5, 7], rest: 45, voice: true, warmup: true, stretch: true },
+  v: 1, settings: { weights: [3, 5, 7], rest: 45, voice: true, warmup: true, stretch: true, finisher: true },
   prog: {}, log: [], ptr: null, since: 0, snooze: 0, deloadUntil: null, stars: null, plan: null, banned: [],
 });
 
@@ -204,12 +204,14 @@ export function forecast(ex) {
 export const SLOTS = 28; // haftada 7 gün × 4 hareket
 export const defStars = () => Object.fromEntries(REGIONS.map((r) => [r.id, 3]));
 const capOf = (id) => (id === 'baldir' ? 3 : 8);
-const ORDER = ['bacak', 'kalca', 'gogus', 'sirt', 'omuz', 'kol', 'baldir', 'karin'];
+const ORDER = ['bacak', 'kalca', 'gogus', 'sirt', 'omuz', 'kol', 'baldir', 'yan', 'karin'];
+const PLAN_V = 2; // bölge listesi değişince eski planlar yeniden kurulur
+const starOf = (stars, id) => stars[id] ?? stars.karin ?? 3;
 
 // Haftalık hareket sayısını bölgelere yıldız oranında dağıtır.
 export function allocate(stars) {
-  const ids = REGIONS.map((r) => r.id), tot = ids.reduce((a, id) => a + stars[id], 0);
-  const raw = Object.fromEntries(ids.map((id) => [id, (SLOTS * stars[id]) / tot]));
+  const ids = REGIONS.map((r) => r.id), tot = ids.reduce((a, id) => a + starOf(stars, id), 0);
+  const raw = Object.fromEntries(ids.map((id) => [id, (SLOTS * starOf(stars, id)) / tot]));
   const n = Object.fromEntries(ids.map((id) => [id, Math.min(capOf(id), Math.max(1, Math.floor(raw[id])))]));
   const sum = () => ids.reduce((a, id) => a + n[id], 0);
   while (sum() < SLOTS) { const c = ids.filter((id) => n[id] < capOf(id)).sort((a, b) => raw[b] - n[b] - (raw[a] - n[a])); if (!c.length) break; n[c[0]]++; }
@@ -220,7 +222,7 @@ export function allocate(stars) {
 export function generatePlan(stars, rot = 0) {
   const n = allocate(stars), chunks = [];
   for (const r of REGIONS) for (let left = n[r.id], k = 0; left > 0; k++) { const size = Math.min(2, left); chunks.push({ r: r.id, size, k }); left -= size; }
-  chunks.sort((a, b) => a.k - b.k || b.size - a.size || stars[b.r] - stars[a.r]);
+  chunks.sort((a, b) => a.k - b.k || b.size - a.size || starOf(stars, b.r) - starOf(stars, a.r));
   const days = Array.from({ length: 7 }, () => ({ load: 0, regs: {} }));
   const put = (r, size, strict) => {
     const c = days.map((d, i) => ({ d, i })).filter(({ d }) => d.load + size <= 4 && (!strict || !d.regs[r]));
@@ -233,7 +235,7 @@ export function generatePlan(stars, rot = 0) {
     if (put(ch.r, ch.size, true)) continue;
     for (let i = 0; i < ch.size; i++) put(ch.r, 1, true) || put(ch.r, 1, false);
   }
-  const ptr = {}, name = Object.fromEntries(REGIONS.map((r) => [r.id, r.name]));
+  const ptr = {}, name = Object.fromEntries(REGIONS.map((r) => [r.id, r.short || r.name]));
   return days.map((d) => {
     const regs = Object.keys(d.regs).sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)), items = [];
     for (const r of regs) {
@@ -245,10 +247,10 @@ export function generatePlan(stars, rot = 0) {
   });
 }
 
-function makePlan(rot) { S.plan = { days: generatePlan(S.stars || defStars(), rot), made: ymd(), rot }; save(); }
+function makePlan(rot) { S.plan = { v: PLAN_V, days: generatePlan(S.stars || defStars(), rot), made: ymd(), rot }; save(); }
 // Güncel haftalık plan; 4 haftada bir hareketleri kendiliğinden yeniler.
 export function planDays() {
-  if (!S.plan) makePlan(0);
+  if (!S.plan || S.plan.v !== PLAN_V) makePlan(S.plan?.rot || 0);
   else if (daysBetween(S.plan.made, ymd()) >= 28) makePlan(S.plan.rot + 1);
   return S.plan.days;
 }

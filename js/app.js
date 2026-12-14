@@ -1,4 +1,4 @@
-import { EX, MAIN, REGIONS, WEEKDAYS, WARMUP, STRETCH, AUX_SEC, MUSCLE } from './data.js';
+import { EX, MAIN, REGIONS, WEEKDAYS, WARMUP, STRETCH, FINISHER, AUX_SEC, MUSCLE } from './data.js';
 import { S, save, replaceAll, resetAll, ymd, dayIdx, hasDb, weights, progOf, fmtTarget, applyProgress, streak, weekDone,
   techLabel, tempoFor, setXP, better, fmtSet, replay, levelOf, weekGoal, badges, nextIdx, gapDays, doneToday,
   deloadActive, deloadDue, startDeload, snoozeDeload, setsFor, historyOf, forecast,
@@ -12,7 +12,7 @@ let viewer = null;
 const view = () => (viewer ??= new Viewer());
 let route = { name: S.stars ? 'today' : 'goals' };
 let selDay = nextIdx();
-let draft = { ...(S.stars || defStars()) };
+let draft = { ...defStars(), ...(S.stars ? { yan: S.stars.karin ?? 3 } : {}), ...(S.stars || {}) };
 let lastRoute = '';
 let W = null; // süren antrenman
 
@@ -39,6 +39,7 @@ function estMin(day) {
   for (const id of day.items) { const ex = EX[id], p = planOf(ex); s += p.sets * ((ex.timed ? p.target : 40) + S.settings.rest); }
   if (S.settings.warmup) s += WARMUP.length * AUX_SEC;
   if (S.settings.stretch) s += STRETCH.length * AUX_SEC;
+  if (S.settings.finisher) s += FINISHER.length * AUX_SEC;
   return Math.round(s / 60);
 }
 
@@ -63,7 +64,7 @@ function today() {
   <section class="card hero">
     <p class="eyebrow">${selDay === nx ? (doneToday() ? 'Bugün tamam · sıradaki' : 'Sıradaki antrenman') : 'Seçtiğin antrenman'}</p>
     <h2>${day.title}</h2>
-    <p class="meta">${day.items.length} hareket · yaklaşık ${estMin(day)} dk${S.settings.warmup ? ' · ısınma' : ''}${S.settings.stretch ? ' · esneme' : ''}</p>
+    <p class="meta">${day.items.length} hareket · yaklaşık ${estMin(day)} dk${S.settings.warmup ? ' · ısınma' : ''}${S.settings.finisher ? ' · yağ yakım' : ''}${S.settings.stretch ? ' · esneme' : ''}</p>
     <ul class="exlist">${day.items.map((id) => { const ex = EX[id], tl = techLabel(ex); return exRow(ex, fmtTarget(ex, planOf(ex)) + (tl ? ` · ${tl}` : ''), selDay); }).join('')}</ul>
     <p class="note">Bir hareketi değiştirmek ya da programdan çıkarmak için üstüne dokun.</p>
     <button class="btn primary" data-act="start">Antrenmana Başla</button>
@@ -160,7 +161,7 @@ function settings() {
   <h3 class="sect">Antrenman</h3>
   <section class="card"><ul class="rows opts">
     <li><div><b>Dinlenme süresi</b><span>Setler arasında</span></div><div class="mini"><button data-act="rest" data-d="-15">−</button><b>${st.rest} sn</b><button data-act="rest" data-d="15">+</button></div></li>
-    ${tog('voice', 'Sesli yönlendirme', 'Türkçe komutlar')}${tog('warmup', 'Isınma', 'Başta 3 hareket')}${tog('stretch', 'Esneme', 'Sonda 3 hareket')}
+    ${tog('voice', 'Sesli yönlendirme', 'Türkçe komutlar')}${tog('warmup', 'Isınma', 'Başta 3 hareket')}${tog('finisher', 'Yağ yakım bitirişi', 'Sonda 4 dakika yüksek tempo')}${tog('stretch', 'Esneme', 'Sonda 3 hareket')}
     <li data-act="goals"><div><b>Hedeflerimi düzenle</b><span>Bölge yıldızları ve program</span></div>${svg('chev', 'dim')}</li>
     <li data-act="shuffle"><div><b>Hareketleri yenile</b><span>Aynı yıldızlarla farklı hareketler; 4 haftada bir kendiliğinden yenilenir</span></div>${svg('chev', 'dim')}</li>
     ${deloadActive() ? '<li data-act="endDeload"><div><b>Hafif haftayı bitir</b><span>Normal set sayısına dön</span></div></li>' : '<li data-act="deload"><div><b>Hafif hafta başlat</b><span>7 gün boyunca birer set eksik</span></div></li>'}
@@ -193,6 +194,7 @@ function startWorkout(di) {
   const day = planDays()[di], steps = [];
   if (S.settings.warmup) for (const id of WARMUP) steps.push({ kind: 'aux', ex: EX[id], sec: AUX_SEC, sect: 'Isınma' });
   for (const id of day.items) { const ex = EX[id], p = planOf(ex); for (let s = 1; s <= p.sets; s++) steps.push({ kind: 'set', ex, set: s, of: p.sets, target: p.target, w: p.w, sect: day.title }); }
+  if (S.settings.finisher) for (const id of FINISHER) steps.push({ kind: 'aux', ex: EX[id], sec: AUX_SEC, sect: 'Yağ yakım' });
   if (S.settings.stretch) for (const id of STRETCH) steps.push({ kind: 'aux', ex: EX[id], sec: AUX_SEC, sect: 'Esneme' });
   const pr0 = replay().pr;
   W = { di, steps, i: 0, phase: 'work', res: {}, eff: {}, tg: {}, best: { ...pr0 }, pr0, newPR: {}, flash: '', tried: [], deload: deloadActive(),
@@ -356,7 +358,7 @@ document.addEventListener('click', (e) => {
     case 'back': route = route.from || { name: 'lib' }; return render();
     case 'home': route = { name: 'today' }; return render();
     case 'start': return startWorkout(selDay);
-    case 'goals': draft = { ...(S.stars || defStars()) }; route = { name: 'goals' }; return render();
+    case 'goals': draft = { ...defStars(), ...(S.stars ? { yan: S.stars.karin ?? 3 } : {}), ...(S.stars || {}) }; route = { name: 'goals' }; return render();
     case 'star': draft[d.r] = +d.n; return render();
     case 'saveGoals': setStars(draft); selDay = 0; route = { name: 'today' }; return render();
     case 'shuffle': reshuffle(); selDay = nextIdx(); route = { name: 'today' }; return render();

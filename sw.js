@@ -1,5 +1,5 @@
 // Önce ağ, olmazsa önbellek: güncellemeler hemen gelir, internetsiz de çalışır.
-const CACHE = 'evdespor-v4';
+const CACHE = 'evdespor-v5';
 const FILES = ['./', 'index.html', 'css/app.css', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-512.png',
   'js/app.js', 'js/data.js', 'js/poses.js', 'js/rig.js', 'js/store.js', 'js/voice.js',
   'vendor/three.module.js', 'vendor/three.core.js', 'vendor/addons/controls/OrbitControls.js', 'vendor/addons/environments/RoomEnvironment.js'];
