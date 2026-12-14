@@ -4,7 +4,7 @@ import { S, save, replaceAll, resetAll, ymd, dayIdx, hasDb, weights, progOf, fmt
   deloadActive, deloadDue, startDeload, snoozeDeload, setsFor, historyOf, forecast,
   planDays, setStars, reshuffle, allocate, defStars, isBanned, alternatives, swapInDay, banEx, unbanEx } from './store.js';
 import { Viewer } from './rig.js';
-import { say, hush, keepAwake } from './voice.js';
+import { say, hush, keepAwake, voices, voiceName, nextVoice } from './voice.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app'), tabs = $('#tabs');
@@ -34,9 +34,30 @@ const planOf = (ex) => ({ ...progOf(ex), sets: setsFor(ex) });
 const exRow = (ex, sub, di = '') => `<li data-act="ex" data-id="${ex.id}" data-di="${di}"><span class="num"></span><div><b>${ex.name}</b><span>${sub}</span></div>${svg('chev', 'dim')}</li>`;
 const bar = (pct, cls = '') => `<div class="meter ${cls}"><i style="width:${Math.round(Math.max(0, Math.min(1, pct)) * 100)}%"></i></div>`;
 
+const ago = (d) => Math.round((new Date(ymd() + 'T12:00') - new Date(d + 'T12:00')) / 864e5);
+const sideName = (i) => (i ? 'Sağ' : 'Sol');
+const num = (v) => { const n = parseFloat(String(v).replace(',', '.')); return n > 0 ? Math.round(n * 10) / 10 : null; };
+const tr1 = (n) => String(n).replace('.', ',');
+// Kilo ya da bel için küçük çizgi grafik ve ilk ölçüme göre değişim.
+function spark(key, label, unit) {
+  const pts = (S.body || []).filter((b) => b[key] != null);
+  if (!pts.length) return `<div class="spark"><div><b>${label}</b><span>Henüz ölçü yok</span></div></div>`;
+  const last = pts.at(-1), first = pts[0], df = Math.round((last[key] - first[key]) * 10) / 10;
+  const vs = pts.slice(-12), lo = Math.min(...vs.map((p) => p[key])), hi = Math.max(...vs.map((p) => p[key])), sp = hi - lo || 1;
+  const xy = vs.map((p, i) => `${(vs.length > 1 ? (i / (vs.length - 1)) * 116 : 58) + 2},${30 - ((p[key] - lo) / sp) * 24}`);
+  return `<div class="spark"><div><b>${label}: ${tr1(last[key])} ${unit}</b><span>${pts.length > 1 ? `${df > 0 ? '+' : df < 0 ? '−' : ''}${tr1(Math.abs(df))} ${unit} · ${fmtDate(first.date)} tarihinden beri` : fmtDate(last.date) + ' · ilk ölçü'}</span></div>
+    <svg viewBox="0 0 120 36" aria-hidden="true">${vs.length > 1 ? `<polyline points="${xy.join(' ')}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` : ''}<circle cx="${xy.at(-1).split(',')[0]}" cy="${xy.at(-1).split(',')[1]}" r="3" fill="currentColor"/></svg></div>`;
+}
+async function exportData() {
+  S.lastBackup = ymd(); save();
+  const name = `evde-spor-yedek-${ymd()}.json`, text = JSON.stringify(S, null, 1);
+  try { const f = new File([text], name, { type: 'application/json' }); if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); return render(); } } catch (e) { if (e.name === 'AbortError') return render(); }
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  Object.assign(document.createElement('a'), { href: url, download: name }).click(); setTimeout(() => URL.revokeObjectURL(url), 5000); render();
+}
 function estMin(day) {
   let s = 0;
-  for (const id of day.items) { const ex = EX[id], p = planOf(ex); s += p.sets * ((ex.timed ? p.target : 40) + S.settings.rest); }
+  for (const id of day.items) { const ex = EX[id], p = planOf(ex); s += p.sets * ((ex.timed ? p.target * (ex.side ? 2 : 1) : ex.side ? 60 : 40) + S.settings.rest); }
   if (S.settings.warmup) s += WARMUP.length * AUX_SEC;
   if (S.settings.stretch) s += STRETCH.length * AUX_SEC;
   if (S.settings.finisher) s += FINISHER.length * AUX_SEC;
@@ -52,6 +73,11 @@ function today() {
     <div class="row2"><button class="btn ghost sm" data-act="snooze">Şimdi değil</button><button class="btn primary sm" data-act="deload">Hafif haftayı başlat</button></div></section>`;
   else if (deloadActive()) banner = `<section class="card padc notice"><b>Hafif hafta</b><p>${fmtDate(S.deloadUntil)} tarihine kadar her hareket bir set eksik, hedefler sabit.</p></section>`;
   else if (gap >= 1 && !doneToday()) banner = `<section class="card padc notice"><b>Program kaydırıldı</b><p>${gap} gün boş geçti. Sıra bozulmadı; kaldığın antrenmandan devam ediyorsun.</p></section>`;
+  const body = S.body || [], lastB = body.at(-1);
+  const hadBanner = !!banner;
+  if (S.log.length >= 3 && ago(S.lastBackup || S.log[0].date) >= 14 && !(S.backupSnooze && ymd() < S.backupSnooze)) banner += `<section class="card padc notice"><b>Yedek alma zamanı</b><p>Kayıtların yalnız bu telefonda duruyor${S.lastBackup ? `; son yedek ${fmtDate(S.lastBackup)}` : ' ve hiç yedek alınmadı'}. Dosyalar'a ya da iCloud'a bir kopya kaydet.</p>
+    <div class="row2"><button class="btn ghost sm" data-act="backupLater">Sonra</button><button class="btn primary sm" data-act="export">Yedek al</button></div></section>`;
+  else if (!hadBanner && S.log.length >= 1 && (!lastB || ago(lastB.date) >= 7)) banner = `<section class="card padc notice" data-act="tab" data-r="prog"><b>Haftalık ölçü</b><p>${lastB ? 'Son ölçünün üstünden bir hafta geçti.' : 'Bel yağını izlemenin en iyi yolu bel çevresi.'} Kilo ve bel ölçünü İlerleme sekmesinden gir.</p></section>`;
   return `
   <header class="top"><div><p class="eyebrow">${date}</p><h1>Evde Spor</h1></div>
     <div class="streak"><b>${streak()}</b><span>gün seri</span></div></header>
@@ -143,6 +169,12 @@ function progress() {
     <div class="goal"><div><b>Haftalık hedef</b><span>${g.cur} / ${g.target} puan${g.last ? ' · geçen hafta ' + g.last : ' · ilk hafta hedefi'}</span></div>${bar(g.pct, g.pct >= 1 ? 'ok' : 'alt')}</div>
   </section>
   <div class="tiles"><div class="tile"><b>${S.log.length}</b><span>antrenman</span></div><div class="tile"><b>${R.prCount}</b><span>rekor</span></div><div class="tile"><b>${mins}</b><span>dakika</span></div></div>
+  <h3 class="sect">Kilo ve bel</h3>
+  <section class="card padc bodyc">
+    ${spark('bel', 'Bel', 'cm')}${spark('kg', 'Kilo', 'kg')}
+    <div class="brow"><label>Bel (cm)<input id="bbel" inputmode="decimal" autocomplete="off"></label><label>Kilo (kg)<input id="bkg" inputmode="decimal" autocomplete="off"></label><button class="mbtn" data-act="saveBody">Kaydet</button></div>
+    <p class="note">Haftada bir, sabah aç karnına ölç. Bel ölçüsünü göbek deliği hizasından, nefes verdikten sonra al.${(S.body || []).length ? ' <button class="inl" data-act="delBody">Son ölçüyü sil</button>' : ''}</p>
+  </section>
   <h3 class="sect">Rozetler · ${B.filter((b) => b.on).length}/${B.length}</h3>
   <div class="badges">${B.map((b) => `<div class="bdg ${b.on ? 'on' : ''}">${svg(b.on ? 'star' : 'star', 'bi')}<b>${b.name}</b><span>${b.desc}</span></div>`).join('')}</div>
   <h3 class="sect">Hedefler ve rekorlar</h3>
@@ -161,7 +193,8 @@ function settings() {
   <h3 class="sect">Antrenman</h3>
   <section class="card"><ul class="rows opts">
     <li><div><b>Dinlenme süresi</b><span>Setler arasında</span></div><div class="mini"><button data-act="rest" data-d="-15">−</button><b>${st.rest} sn</b><button data-act="rest" data-d="15">+</button></div></li>
-    ${tog('voice', 'Sesli yönlendirme', 'Türkçe komutlar')}${tog('warmup', 'Isınma', 'Başta 3 hareket')}${tog('finisher', 'Yağ yakım bitirişi', 'Sonda 4 dakika yüksek tempo')}${tog('stretch', 'Esneme', 'Sonda 3 hareket')}
+    ${tog('voice', 'Sesli yönlendirme', 'Türkçe komutlar')}
+    <li data-act="voiceNext"><div><b>Ses</b><span>${voiceName() || 'Türkçe ses bulunamadı'}${voices().length > 1 ? ` · ${voices().length} ses var, değiştirmek için dokun` : ''}</span></div><button class="mbtn" data-act="voiceTest">Dene</button></li>${tog('warmup', 'Isınma', 'Başta 3 hareket')}${tog('finisher', 'Yağ yakım bitirişi', 'Sonda 4 dakika yüksek tempo')}${tog('stretch', 'Esneme', 'Sonda 3 hareket')}
     <li data-act="goals"><div><b>Hedeflerimi düzenle</b><span>Bölge yıldızları ve program</span></div>${svg('chev', 'dim')}</li>
     <li data-act="shuffle"><div><b>Hareketleri yenile</b><span>Aynı yıldızlarla farklı hareketler; 4 haftada bir kendiliğinden yenilenir</span></div>${svg('chev', 'dim')}</li>
     ${deloadActive() ? '<li data-act="endDeload"><div><b>Hafif haftayı bitir</b><span>Normal set sayısına dön</span></div></li>' : '<li data-act="deload"><div><b>Hafif hafta başlat</b><span>7 gün boyunca birer set eksik</span></div></li>'}
@@ -169,12 +202,12 @@ function settings() {
   ${(S.banned || []).length ? `<h3 class="sect">Çıkarılan hareketler</h3><section class="card"><ul class="rows alts">${S.banned.map((id) => `<li><div><span>${EX[id].name}</span></div><button class="mbtn" data-act="unban" data-id="${id}">Geri al</button></li>`).join('')}</ul></section>` : ''}
   <h3 class="sect">Veri</h3>
   <section class="card"><ul class="rows opts">
-    <li data-act="export"><div><b>Yedek al</b><span>Kayıtları dosyaya indir</span></div>${svg('chev', 'dim')}</li>
+    <li data-act="export"><div><b>Yedek al</b><span>${S.lastBackup ? 'Son yedek: ' + fmtDate(S.lastBackup) : 'Henüz yedek alınmadı'}</span></div>${svg('chev', 'dim')}</li>
     <li data-act="import"><div><b>Yedekten yükle</b><span>Mevcut kayıtların yerine geçer</span></div>${svg('chev', 'dim')}</li>
     <li data-act="reset"><div><b class="danger">Tüm kayıtları sil</b><span>Geri alınamaz</span></div>${svg('chev', 'dim')}</li>
   </ul></section>
   <input type="file" id="imp" accept="application/json,.json" hidden>
-  <p class="note center">Kayıtlar yalnız bu telefonda tutulur.</p>`;
+  <p class="note center">Kayıtlar yalnız bu telefonda tutulur. Daha doğal bir ses için iPhone'da Ayarlar, Erişilebilirlik, Seslendirilen İçerik, Sesler, Türkçe yolundan geliştirilmiş bir ses indirebilirsin; indirince burada görünür.</p>`;
 }
 
 function doneScreen(r) {
@@ -206,13 +239,18 @@ const isTimed = (st) => st.kind === 'aux' || st.ex.timed;
 
 function enterStep() {
   const st = cur(), ex = st.ex; stopTimer();
+  W.side = 0;
   W.phase = 'work'; W.val = st.target; W.w = W.res[ex.id]?.at(-1)?.w ?? st.w; W.running = false; W.flash = '';
-  if (st.kind === 'aux') { say(`${st.sect}. ${ex.name}. ${st.sec} saniye.`); W.left = st.sec; startTimer(); }
+  if (st.kind === 'aux') {
+    const fin = st.sect === 'Yağ yakım', first = W.steps[W.i - 1]?.sect !== st.sect;
+    say(fin ? (first ? `Yağ yakım bitirişi. ${FINISHER.length} bölüm, ${st.sec} saniye, aralıksız. İlk hareket: ${ex.name}.` : `${ex.name}.`) : `${first ? st.sect + '. ' : ''}${ex.name}. ${st.sec} saniye.`);
+    W.left = st.sec; startTimer();
+  }
   else {
     W.tg[ex.id] = st.target;
     const tl = techLabel(ex), tech = tl ? ` Teknik: ${tl.replace(/sn/g, 'saniye')}.` : '';
-    if (ex.timed) { W.left = st.target; say(st.set === 1 ? `${ex.name}. ${st.of} set, ${st.target} saniye. Hazır olunca başlat.` : `Set ${st.set}. Hazır olunca başlat.`); }
-    else say(st.set === 1 ? `${ex.name}. ${st.of} set, ${st.target} tekrar${ex.each ? ', her bacak' : ''}${hasDb(ex) ? `, ${W.w} kilo` : ''}.${tech}` : `Set ${st.set}. ${st.target} tekrar.`);
+    if (ex.timed) { W.left = st.target; say(st.set === 1 ? `${ex.name}. ${st.of} set, ${ex.side ? 'her yan ' : ''}${st.target} saniye.${ex.side ? ' Önce sol yan.' : ''} Hazır olunca başlat.` : `Set ${st.set}. Hazır olunca başlat.`); }
+    else say(st.set === 1 ? `${ex.name}. ${st.of} set, ${st.target} tekrar${ex.each ? ', her taraf' : ''}${hasDb(ex) ? `, ${W.w} kilo` : ''}.${ex.side ? ' Önce sol taraf.' : ''}${tech}` : `Set ${st.set}. ${st.target} tekrar.${ex.side ? ' Sol taraf.' : ''}`);
   }
   renderPlay();
 }
@@ -226,12 +264,18 @@ function tick() {
   if (left !== W.left) {
     W.left = left; const c = $('#clock'); if (c) c.textContent = mmss(left);
     if (W.phase === 'rest' && left === 5 && !W.warned) { W.warned = true; say('Hazırlan.'); }
+    if (W.phase === 'work' && W.running) {
+      const nx = W.steps[W.i + 1];
+      if (left === 8 && cur().sect === 'Yağ yakım' && nx?.sect === 'Yağ yakım') say(`Sıradaki: ${nx.ex.name}.`);
+      else if (left >= 1 && left <= 3) say(String(left));
+    }
   }
   if (left <= 0) timerDone();
 }
 function timerDone() {
   const st = cur(); stopTimer();
   if (W.phase === 'rest' || st.kind === 'aux') return next();
+  if (st.ex.side && W.side === 0) { W.side = 1; W.left = st.target; say('Yan değiştir. Sağ yan. Hazır olunca başlat.'); return renderPlay(); }
   setDone({ sec: st.target });
 }
 // Seti kaydeder, rekoru denetler; hareketin son setiyse zorluğu sorar.
@@ -293,7 +337,8 @@ function renderPlay() {
   $('#ptrack').style.width = `${(W.i / W.steps.length) * 100}%`;
   $('#pcount').textContent = `${W.i + 1}/${W.steps.length}`;
   view().mount($('#stage'));
-  view().show({ ...shown.ex, tempo: shown.kind === 'aux' ? shown.ex.tempo : tempoFor(shown.ex) }, hasDb(shown.ex) ? (rest ? shown.w : W.w) : 0);
+  const sideOn = !rest && st.kind === 'set' && ex.side, sideChip = sideOn ? `<span class="chip sd">${sideName(W.side)} taraf · ${W.side + 1}/2</span>` : '';
+  view().show({ ...shown.ex, tempo: shown.kind === 'aux' ? shown.ex.tempo : tempoFor(shown.ex), ...(shown.ex.side && shown.kind === 'set' ? { flip: (sideOn && W.side === 1) !== (shown.ex.side === 'R') } : {}) }, hasDb(shown.ex) ? (rest ? shown.w : W.w) : 0);
   const flash = W.flash ? `<p class="pill">${svg('star')}${W.flash}</p>` : '';
   let h;
   if (W.phase === 'ask') {
@@ -308,19 +353,19 @@ function renderPlay() {
   } else if (isTimed(st)) {
     const aux = st.kind === 'aux';
     h = `<p class="eyebrow">${st.sect}${aux ? '' : ` · Set ${st.set}/${st.of}`}</p><h2>${ex.name}</h2>
-    <p class="tip1">${ex.tips[aux ? 0 : 1]}</p>
+    ${sideChip ? `<div class="chips">${sideChip}</div>` : ''}<p class="tip1">${ex.tips[aux ? 0 : 1]}</p>
     <div class="clock" id="clock">${mmss(W.left)}</div>
     ${W.running ? `<button class="btn ghost" data-act="${aux ? 'skip' : 'early'}">${aux ? 'Geç' : 'Erken Bitir'}</button>` : '<button class="btn primary" data-act="go">Başlat</button>'}
     ${aux || W.running ? '' : '<button class="linkbtn" data-act="swapNow">Bu hareketi değiştir</button>'}`;
   } else {
     const tl = techLabel(ex);
     h = `<p class="eyebrow">${st.sect} · Set ${st.set}/${st.of}${W.deload ? ' · hafif hafta' : ''}</p><h2>${ex.name}</h2>
-    <div class="chips">${tl ? `<span class="chip t">Teknik: ${tl}</span>` : ''}${chips(ex)}</div>
+    <div class="chips">${sideChip}${tl ? `<span class="chip t">Teknik: ${tl}</span>` : ''}${chips(ex)}</div>
     <div class="steppers">
-      <div class="stepper"><label>Tekrar${ex.each ? ' (her bacak)' : ''}</label><div class="pm"><button data-act="dec" aria-label="Azalt">−</button><b id="val">${W.val}</b><button data-act="inc" aria-label="Artır">+</button></div><small>Hedef ${st.target}</small></div>
+      <div class="stepper"><label>Tekrar${ex.each ? ' (her taraf)' : ''}</label><div class="pm"><button data-act="dec" aria-label="Azalt">−</button><b id="val">${W.val}</b><button data-act="inc" aria-label="Artır">+</button></div><small>Hedef ${st.target}</small></div>
       ${hasDb(ex) ? `<div class="stepper"><label>Ağırlık</label><div class="wchips">${weights().map((w) => `<button class="${w === W.w ? 'on' : ''}" data-act="w" data-w="${w}">${w}</button>`).join('')}</div><small>kg · ${ex.equip === 'db1' ? 'tek dambıl' : 'her dambıl'}</small></div>` : ''}
     </div>
-    <button class="btn primary" data-act="doneSet">Seti Tamamladım</button>
+    ${sideOn && W.side === 0 ? '<button class="btn primary" data-act="sideDone">Sol Taraf Tamam</button>' : '<button class="btn primary" data-act="doneSet">Seti Tamamladım</button>'}
     <button class="linkbtn" data-act="swapNow">Bu hareketi değiştir</button>`;
   }
   $('#panel').innerHTML = h;
@@ -365,6 +410,16 @@ document.addEventListener('click', (e) => {
     case 'quit': return quit();
     case 'inc': case 'dec': W.val = Math.max(0, W.val + (a === 'inc' ? 1 : -1)); $('#val').textContent = W.val; return;
     case 'w': W.w = +d.w; return renderPlay();
+    case 'sideDone': W.side = 1; say(`Şimdi sağ taraf. ${W.val} tekrar.`); return renderPlay();
+    case 'saveBody': {
+      const kg = num($('#bkg').value), bel = num($('#bbel').value);
+      if (kg == null && bel == null) return alert('Kilo ya da bel ölçüsünden en az birini gir.');
+      S.body = (S.body || []).filter((b) => b.date !== ymd()); S.body.push({ date: ymd(), ...(kg != null ? { kg } : {}), ...(bel != null ? { bel } : {}) }); save(); return render();
+    }
+    case 'delBody': if (confirm('Son ölçü silinsin mi?')) { S.body.pop(); save(); render(); } return;
+    case 'backupLater': { const t = new Date(Date.now() + 7 * 864e5); S.backupSnooze = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; save(); return render(); }
+    case 'voiceTest': return say('Merhaba. Set bir. On iki tekrar, yedi kilo.', true);
+    case 'voiceNext': nextVoice(); save(); say('Merhaba. Bu ses seçildi.', true); return render();
     case 'doneSet': return setDone({ r: W.val, w: hasDb(cur().ex) ? W.w : 0 });
     case 'go': say('Başla.'); startTimer(); return renderPlay();
     case 'early': { const st = cur(), sec = Math.max(0, st.target - W.left); stopTimer(); return setDone({ sec }); }
@@ -386,11 +441,7 @@ document.addEventListener('click', (e) => {
       if (ws.includes(w)) { if (ws.length > 1) S.settings.weights = ws.filter((x) => x !== w); } else ws.push(w);
       save(); return render();
     }
-    case 'export': {
-      const url = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' }));
-      const l = Object.assign(document.createElement('a'), { href: url, download: `evde-spor-yedek-${ymd()}.json` });
-      l.click(); setTimeout(() => URL.revokeObjectURL(url), 5000); return;
-    }
+    case 'export': return exportData();
     case 'import': return $('#imp').click();
     case 'reset': if (confirm('Tüm antrenman kayıtları ve hedefler silinsin mi? Bu işlem geri alınamaz.')) { resetAll(); selDay = 0; draft = defStars(); route = { name: 'goals' }; render(); } return;
   }

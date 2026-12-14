@@ -49,7 +49,7 @@ export function tempoFor(ex, stage = progOf(ex).stage) {
   return t;
 }
 export function fmtTarget(ex, p = progOf(ex)) {
-  const n = ex.timed ? `${p.target} sn` : `${p.target}${ex.each ? ' + ' + p.target : ''} tekrar`;
+  const n = ex.timed ? `${p.target} sn${ex.side ? ' × 2 yan' : ''}` : `${p.target}${ex.each ? ' + ' + p.target : ''} tekrar`;
   return `${p.sets} × ${n}${hasDb(ex) ? ` · ${p.w} kg` : ''}`;
 }
 

@@ -275,7 +275,7 @@ export class Viewer {
     let t = x < up ? sm(x / up) : x < up + ht ? 1 : x < up + ht + dn ? 1 - sm((x - up - ht) / dn) : 0;
     if (this.fixedT != null) t = this.fixedT;
     let P = norm(POSES[ex.id](t, x / cyc));
-    if (ex.alt && n % 2) P = mirror(P);
+    if (ex.flip != null ? ex.flip : ex.alt && n % 2) P = mirror(P);
     this.figure.apply(P);
   }
 
