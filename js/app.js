@@ -2,7 +2,7 @@ import { EX, MAIN, REGIONS, WEEKDAYS, WARMUP, STRETCH, AUX_SEC, MUSCLE } from '.
 import { S, save, replaceAll, resetAll, ymd, dayIdx, hasDb, weights, progOf, fmtTarget, applyProgress, streak, weekDone,
   techLabel, tempoFor, setXP, better, fmtSet, replay, levelOf, weekGoal, badges, nextIdx, gapDays, doneToday,
   deloadActive, deloadDue, startDeload, snoozeDeload, setsFor, historyOf, forecast,
-  planDays, setStars, reshuffle, allocate, defStars } from './store.js';
+  planDays, setStars, reshuffle, allocate, defStars, isBanned, alternatives, swapInDay, banEx, unbanEx } from './store.js';
 import { Viewer } from './rig.js';
 import { say, hush, keepAwake } from './voice.js';
 
@@ -31,7 +31,7 @@ const chips = (ex) => [...ex.prim.map((m) => `<span class="chip p">${MUSCLE[m]}<
 const equipLabel = (ex) => ({ db: 'Çift dambıl', db1: 'Tek dambıl', bw: 'Vücut ağırlığı' })[ex.equip];
 const fmtDate = (d) => new Date(d + 'T12:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
 const planOf = (ex) => ({ ...progOf(ex), sets: setsFor(ex) });
-const exRow = (ex, sub) => `<li data-act="ex" data-id="${ex.id}"><span class="num"></span><div><b>${ex.name}</b><span>${sub}</span></div>${svg('chev', 'dim')}</li>`;
+const exRow = (ex, sub, di = '') => `<li data-act="ex" data-id="${ex.id}" data-di="${di}"><span class="num"></span><div><b>${ex.name}</b><span>${sub}</span></div>${svg('chev', 'dim')}</li>`;
 const bar = (pct, cls = '') => `<div class="meter ${cls}"><i style="width:${Math.round(Math.max(0, Math.min(1, pct)) * 100)}%"></i></div>`;
 
 function estMin(day) {
@@ -64,7 +64,8 @@ function today() {
     <p class="eyebrow">${selDay === nx ? (doneToday() ? 'Bugün tamam · sıradaki' : 'Sıradaki antrenman') : 'Seçtiğin antrenman'}</p>
     <h2>${day.title}</h2>
     <p class="meta">${day.items.length} hareket · yaklaşık ${estMin(day)} dk${S.settings.warmup ? ' · ısınma' : ''}${S.settings.stretch ? ' · esneme' : ''}</p>
-    <ul class="exlist">${day.items.map((id) => { const ex = EX[id], tl = techLabel(ex); return exRow(ex, fmtTarget(ex, planOf(ex)) + (tl ? ` · ${tl}` : '')); }).join('')}</ul>
+    <ul class="exlist">${day.items.map((id) => { const ex = EX[id], tl = techLabel(ex); return exRow(ex, fmtTarget(ex, planOf(ex)) + (tl ? ` · ${tl}` : ''), selDay); }).join('')}</ul>
+    <p class="note">Bir hareketi değiştirmek ya da programdan çıkarmak için üstüne dokun.</p>
     <button class="btn primary" data-act="start">Antrenmana Başla</button>
   </section>
   <h3 class="sect">Başka antrenman seç</h3>
@@ -74,7 +75,7 @@ function today() {
 function library() {
   const groups = [...REGIONS.map((r) => ({ title: r.name, items: r.pool })), { title: 'Isınma', items: WARMUP }, { title: 'Esneme', items: STRETCH }];
   return `<header class="top"><div><p class="eyebrow">${MAIN.length} hareket</p><h1>Hareketler</h1></div></header>
-  ${groups.map((g) => `<h3 class="sect">${g.title}</h3><section class="card"><ul class="exlist">${g.items.map((id) => { const ex = EX[id]; return exRow(ex, `${equipLabel(ex)} · ${ex.prim.map((m) => MUSCLE[m]).join(', ')}`); }).join('')}</ul></section>`).join('')}`;
+  ${groups.map((g) => `<h3 class="sect">${g.title}</h3><section class="card"><ul class="exlist">${g.items.map((id) => { const ex = EX[id]; return exRow(ex, `${isBanned(id) ? 'Programdan çıkarıldı · ' : ''}${equipLabel(ex)} · ${ex.prim.map((m) => MUSCLE[m]).join(', ')}`); }).join('')}</ul></section>`).join('')}`;
 }
 
 // Bölgelere yıldız verilen hedef ekranı; program buna göre kurulur.
@@ -109,6 +110,13 @@ function chart(ex, hist) {
 
 function detail(id) {
   const ex = EX[id], hist = ex.aux ? [] : historyOf(id), pr = replay().pr[id], tl = techLabel(ex), fc = ex.aux ? null : forecast(ex);
+  const di = route.di, inDay = di != null && planDays()[di].items.includes(id);
+  const alts = ex.aux ? [] : alternatives(id, inDay ? planDays()[di].items : []).slice(0, 5);
+  const altHtml = ex.aux ? '' : `<h3 class="sect">${inDay ? 'Bununla değiştir' : 'Aynı işlevde alternatifler'}</h3>
+    ${alts.length ? `<section class="card"><ul class="rows alts">${alts.map((a) => `<li><div data-act="ex" data-id="${a}"><span>${EX[a].name}</span><small>${equipLabel(EX[a])} · ${EX[a].prim.map((m) => MUSCLE[m]).join(', ')}</small></div>${inDay ? `<button class="mbtn" data-act="swap" data-alt="${a}">Değiştir</button>` : svg('chev', 'dim')}</li>`).join('')}</ul></section>` : '<p class="empty">Bu bölgede başka hareket kalmadı.</p>'}
+    ${inDay ? '<p class="note">Değiştir, yalnız bu antrenmandaki yerini değiştirir.</p>' : ''}
+    <button class="btn ghost ${isBanned(id) ? '' : 'dangerb'}" data-act="${isBanned(id) ? 'unban' : 'ban'}">${isBanned(id) ? 'Programa geri al' : 'Sevmedim, programdan çıkar'}</button>
+    <p class="note">${isBanned(id) ? 'Geri alınca bir sonraki program yenilemesinde yeniden gelir.' : 'Çıkarılan hareket programın her yerinde aynı işlevdeki başka bir hareketle değişir ve bir daha önerilmez.'}</p>`;
   return `<div class="detail">
   <div class="stagewrap"><div class="stage" id="stage"></div>
     <button class="icon float" data-act="back" aria-label="Geri">${svg('back')}</button><p class="hint">Çevirmek için sürükle</p></div>
@@ -122,6 +130,7 @@ function detail(id) {
     <h3 class="sect">Doğru form</h3>
     <ol class="tips">${ex.tips.map((t) => `<li>${t}</li>`).join('')}</ol>
     ${hist.length ? `<h3 class="sect">Gelişim</h3>${chart(ex, hist)}` : ''}
+    ${altHtml}
   </div></div>`;
 }
 
@@ -156,6 +165,7 @@ function settings() {
     <li data-act="shuffle"><div><b>Hareketleri yenile</b><span>Aynı yıldızlarla farklı hareketler; 4 haftada bir kendiliğinden yenilenir</span></div>${svg('chev', 'dim')}</li>
     ${deloadActive() ? '<li data-act="endDeload"><div><b>Hafif haftayı bitir</b><span>Normal set sayısına dön</span></div></li>' : '<li data-act="deload"><div><b>Hafif hafta başlat</b><span>7 gün boyunca birer set eksik</span></div></li>'}
   </ul></section>
+  ${(S.banned || []).length ? `<h3 class="sect">Çıkarılan hareketler</h3><section class="card"><ul class="rows alts">${S.banned.map((id) => `<li><div><span>${EX[id].name}</span></div><button class="mbtn" data-act="unban" data-id="${id}">Geri al</button></li>`).join('')}</ul></section>` : ''}
   <h3 class="sect">Veri</h3>
   <section class="card"><ul class="rows opts">
     <li data-act="export"><div><b>Yedek al</b><span>Kayıtları dosyaya indir</span></div>${svg('chev', 'dim')}</li>
@@ -185,7 +195,7 @@ function startWorkout(di) {
   for (const id of day.items) { const ex = EX[id], p = planOf(ex); for (let s = 1; s <= p.sets; s++) steps.push({ kind: 'set', ex, set: s, of: p.sets, target: p.target, w: p.w, sect: day.title }); }
   if (S.settings.stretch) for (const id of STRETCH) steps.push({ kind: 'aux', ex: EX[id], sec: AUX_SEC, sect: 'Esneme' });
   const pr0 = replay().pr;
-  W = { di, steps, i: 0, phase: 'work', res: {}, eff: {}, tg: {}, best: { ...pr0 }, pr0, newPR: {}, flash: '', deload: deloadActive(),
+  W = { di, steps, i: 0, phase: 'work', res: {}, eff: {}, tg: {}, best: { ...pr0 }, pr0, newPR: {}, flash: '', tried: [], deload: deloadActive(),
     t0: Date.now(), val: 0, w: 0, left: 0, end: 0, running: false, iv: null, warned: false };
   keepAwake(true); route = { name: 'play' }; render(); enterStep();
 }
@@ -239,6 +249,18 @@ function afterSet() {
   say(`${rec}Dinlen. ${W.left} saniye. Sıradaki: ${nx.ex.id === st.ex.id ? `set ${nx.set}` : nx.ex.name}.`);
   startTimer(); renderPlay();
 }
+// Antrenman sırasında kalan setleri aynı işlevde başka hareketle değiştirir.
+function swapNow() {
+  const st = cur(), old = st.ex, day = planDays()[W.di];
+  W.tried.push(old.id);
+  let alts = alternatives(old.id, [...day.items, ...W.tried]);
+  if (!alts.length) { W.tried = [old.id]; alts = alternatives(old.id, day.items); }
+  if (!alts.length) return say('Bu bölgede başka hareket yok.');
+  const ex = EX[alts[0]], p = planOf(ex);
+  for (let k = W.i; k < W.steps.length; k++) if (W.steps[k].ex.id === old.id) Object.assign(W.steps[k], { ex, target: p.target, w: p.w });
+  swapInDay(W.di, old.id, ex.id);
+  enterStep();
+}
 function next() { stopTimer(); W.i++; if (W.i >= W.steps.length) return finish(); enterStep(); }
 function finish() {
   stopTimer();
@@ -286,7 +308,8 @@ function renderPlay() {
     h = `<p class="eyebrow">${st.sect}${aux ? '' : ` · Set ${st.set}/${st.of}`}</p><h2>${ex.name}</h2>
     <p class="tip1">${ex.tips[aux ? 0 : 1]}</p>
     <div class="clock" id="clock">${mmss(W.left)}</div>
-    ${W.running ? `<button class="btn ghost" data-act="${aux ? 'skip' : 'early'}">${aux ? 'Geç' : 'Erken Bitir'}</button>` : '<button class="btn primary" data-act="go">Başlat</button>'}`;
+    ${W.running ? `<button class="btn ghost" data-act="${aux ? 'skip' : 'early'}">${aux ? 'Geç' : 'Erken Bitir'}</button>` : '<button class="btn primary" data-act="go">Başlat</button>'}
+    ${aux || W.running ? '' : '<button class="linkbtn" data-act="swapNow">Bu hareketi değiştir</button>'}`;
   } else {
     const tl = techLabel(ex);
     h = `<p class="eyebrow">${st.sect} · Set ${st.set}/${st.of}${W.deload ? ' · hafif hafta' : ''}</p><h2>${ex.name}</h2>
@@ -295,7 +318,8 @@ function renderPlay() {
       <div class="stepper"><label>Tekrar${ex.each ? ' (her bacak)' : ''}</label><div class="pm"><button data-act="dec" aria-label="Azalt">−</button><b id="val">${W.val}</b><button data-act="inc" aria-label="Artır">+</button></div><small>Hedef ${st.target}</small></div>
       ${hasDb(ex) ? `<div class="stepper"><label>Ağırlık</label><div class="wchips">${weights().map((w) => `<button class="${w === W.w ? 'on' : ''}" data-act="w" data-w="${w}">${w}</button>`).join('')}</div><small>kg · ${ex.equip === 'db1' ? 'tek dambıl' : 'her dambıl'}</small></div>` : ''}
     </div>
-    <button class="btn primary" data-act="doneSet">Seti Tamamladım</button>`;
+    <button class="btn primary" data-act="doneSet">Seti Tamamladım</button>
+    <button class="linkbtn" data-act="swapNow">Bu hareketi değiştir</button>`;
   }
   $('#panel').innerHTML = h;
 }
@@ -324,7 +348,11 @@ document.addEventListener('click', (e) => {
   switch (a) {
     case 'tab': route = { name: d.r }; return render();
     case 'day': selDay = +d.i; return render();
-    case 'ex': route = { name: 'ex', id: d.id, from: route }; return render();
+    case 'ex': route = { name: 'ex', id: d.id, di: d.di ? +d.di : route.name === 'ex' ? route.di : null, from: route.name === 'ex' ? route.from : route }; return render();
+    case 'swap': swapInDay(route.di, route.id, d.alt); route = { name: 'today' }; return render();
+    case 'swapNow': return swapNow();
+    case 'ban': if (!banEx(route.id)) { alert('Bu bölgede başka hareket kalmadığı için çıkarılamıyor.'); return; } route = route.from || { name: 'today' }; return render();
+    case 'unban': unbanEx(d.id || route.id); return render();
     case 'back': route = route.from || { name: 'lib' }; return render();
     case 'home': route = { name: 'today' }; return render();
     case 'start': return startWorkout(selDay);

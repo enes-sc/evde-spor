@@ -4,7 +4,7 @@ import { EX, REGIONS } from './data.js';
 const KEY = 'evdespor.v1';
 const def = () => ({
   v: 1, settings: { weights: [3, 5, 7], rest: 45, voice: true, warmup: true, stretch: true },
-  prog: {}, log: [], ptr: null, since: 0, snooze: 0, deloadUntil: null, stars: null, plan: null,
+  prog: {}, log: [], ptr: null, since: 0, snooze: 0, deloadUntil: null, stars: null, plan: null, banned: [],
 });
 
 function merge(j) { return { ...def(), ...j, settings: { ...def().settings, ...j.settings } }; }
@@ -237,7 +237,7 @@ export function generatePlan(stars, rot = 0) {
   return days.map((d) => {
     const regs = Object.keys(d.regs).sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)), items = [];
     for (const r of regs) {
-      const pool = REGIONS.find((x) => x.id === r).pool;
+      const full = REGIONS.find((x) => x.id === r).pool, ok = full.filter((x) => !isBanned(x)), pool = ok.length ? ok : full;
       for (let i = 0; i < d.regs[r]; i++) { ptr[r] ??= rot * 2; let id, g = 0; do { id = pool[ptr[r]++ % pool.length]; } while (items.includes(id) && ++g < pool.length); items.push(id); }
     }
     const top = [...regs].sort((a, b) => d.regs[b] - d.regs[a]).slice(0, 2).map((r) => name[r]);
@@ -254,3 +254,24 @@ export function planDays() {
 }
 export function setStars(stars) { S.stars = { ...stars }; S.ptr = 0; makePlan(0); }
 export function reshuffle() { makePlan((S.plan?.rot || 0) + 1); }
+
+// ---------- Alternatifler, değiştirme, programdan çıkarma ----------
+export const isBanned = (id) => (S.banned || []).includes(id);
+// Aynı bölgeden, ana kası en çok örtüşen hareketler önce gelir.
+export function alternatives(id, exclude = []) {
+  const ex = EX[id], pool = REGIONS.find((r) => r.id === ex.region)?.pool || [];
+  const score = (x) => EX[x].prim.filter((m) => ex.prim.includes(m)).length * 2 + EX[x].sec.filter((m) => ex.prim.includes(m)).length + (EX[x].equip === ex.equip ? 0.5 : 0);
+  return pool.filter((x) => x !== id && !isBanned(x) && !exclude.includes(x)).sort((a, b) => score(b) - score(a));
+}
+export function swapInDay(di, id, alt) {
+  const d = planDays()[di], i = d.items.indexOf(id);
+  if (i >= 0) { d.items[i] = alt; save(); }
+}
+// Hareketi kalıcı olarak çıkarır; programdaki her yerine aynı işlevde başka hareket koyar.
+export function banEx(id) {
+  if (!alternatives(id).length) return false;
+  S.banned = [...new Set([...(S.banned || []), id])];
+  for (const d of planDays()) { const i = d.items.indexOf(id); if (i >= 0) { const a = alternatives(id, d.items)[0]; if (a) d.items[i] = a; } }
+  save(); return true;
+}
+export function unbanEx(id) { S.banned = (S.banned || []).filter((x) => x !== id); save(); }
