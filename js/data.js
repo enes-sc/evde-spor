@@ -13,7 +13,7 @@ const DOWN = [1.8, 0.3, 1.2, 0.3];  // t=1 inişin dibi
 
 // equip: 'db' çift dambıl, 'db1' tek dambıl iki elle, 'bw' vücut ağırlığı
 const list = [
-  { id: 'sinav', name: 'Şınav', equip: 'bw', prim: ['gogus'], sec: ['triceps', 'omuz', 'karin'], range: [8, 20], sets: 3, tempo: DOWN, cam: cam(FLOOR, { az: 62 }),
+  { id: 'sinav', bottom: true, name: 'Şınav', equip: 'bw', prim: ['gogus'], sec: ['triceps', 'omuz', 'karin'], range: [8, 20], sets: 3, tempo: DOWN, cam: cam(FLOOR, { az: 62 }),
     tips: ['Eller omuz hizasının biraz dışında, parmaklar ileri bakar.', 'Baştan topuğa düz bir çizgi tut; kalça düşmesin, havaya da kalkmasın.', 'Dirsekler gövdeye yaklaşık 45 derece açıyla geriye gider; göğüs yere yaklaşınca it.'] },
   { id: 'floor_press', name: 'Yerde Dambıl Press', equip: 'db', startW: 7, prim: ['gogus'], sec: ['triceps', 'omuz'], range: [10, 15], sets: 3, tempo: UP, cam: cam(FLOOR),
     tips: ['Sırtüstü yat, dizler bükülü, tabanlar yerde.', 'Üst kollar gövdeyle yaklaşık 45 derece açıda yere değer; ön kollar dik durur.', 'Dambılları göğsün üstünde kollar düzleşene kadar it, yavaşça indir.'] },
@@ -24,18 +24,18 @@ const list = [
 
   { id: 'row', name: 'Öne Eğilerek Dambıl Row', equip: 'db', startW: 7, prim: ['sirt'], sec: ['biceps', 'trapez', 'bel'], range: [10, 15], sets: 3, tempo: UP, cam: cam(STAND, { az: 62, target: [0, 0.85, 0.05] }),
     tips: ['Kalçadan öne eğil, sırt düz, dizler hafif bükülü.', 'Dambılları dirsekleri geriye sürerek belin yanına çek.', 'Tepe noktada kürek kemiklerini sık, yavaşça indir.'] },
-  { id: 'pullover', name: 'Yerde Dambıl Pullover', equip: 'db', startW: 5, prim: ['sirt'], sec: ['gogus', 'triceps'], range: [10, 15], sets: 3, tempo: [1.8, 0.3, 1.4, 0.3], cam: cam(FLOOR, { w: 2.5 }),
+  { id: 'pullover', bottom: true, name: 'Yerde Dambıl Pullover', equip: 'db', startW: 5, prim: ['sirt'], sec: ['gogus', 'triceps'], range: [10, 15], sets: 3, tempo: [1.8, 0.3, 1.4, 0.3], cam: cam(FLOOR, { w: 2.5 }),
     tips: ['Sırtüstü yat, dambılları göğsün üstünde tut.', 'Dirsekler hafif bükülü, kolları başın arkasına doğru indir.', 'Bel yerden kalkmasın; sırt kaslarıyla dambılları geri çek.'] },
   { id: 'curl', name: 'Biceps Curl', equip: 'db', startW: 5, prim: ['biceps'], sec: ['onkol'], range: [10, 15], sets: 3, tempo: UP, cam: cam(STAND, { az: 38 }),
     tips: ['Dirsekler gövdenin yanında sabit kalır.', 'Avuçlar yukarı bakar; dambılları omuza doğru kaldır.', 'İnişi yavaş yap, gövdeyle sallanma.'] },
   { id: 'hammer', name: 'Hammer Curl', equip: 'db', startW: 5, prim: ['biceps', 'onkol'], sec: [], range: [10, 15], sets: 3, tempo: UP, cam: cam(STAND, { az: 48 }),
     tips: ['Avuçlar birbirine bakar, başparmak yukarıda.', 'Dirsekler sabit; dambılları omuza doğru kaldır.', 'Tepe noktada bir an sık, yavaş indir.'] },
 
-  { id: 'squat', name: 'Dambıl Squat', equip: 'db', startW: 7, prim: ['on_bacak', 'kalca'], sec: ['arka_bacak', 'bel'], range: [12, 20], sets: 3, tempo: DOWN, cam: cam(STAND, { az: 55, target: [0, 0.8, 0] }),
+  { id: 'squat', bottom: true, name: 'Dambıl Squat', equip: 'db', startW: 7, prim: ['on_bacak', 'kalca'], sec: ['arka_bacak', 'bel'], range: [12, 20], sets: 3, tempo: DOWN, cam: cam(STAND, { az: 55, target: [0, 0.8, 0] }),
     tips: ['Ayaklar omuz genişliğinde, parmak uçları hafif dışa bakar.', 'Kalçayı geriye iterek otur; dizler parmak uçlarının yönünde açılır.', 'Uyluklar yere paralel olunca topuklardan iterek kalk; göğüs dik.'] },
-  { id: 'reverse_lunge', name: 'Geri Lunge', equip: 'db', startW: 5, alt: true, each: true, prim: ['on_bacak', 'kalca'], sec: ['arka_bacak', 'baldir'], range: [8, 14], sets: 3, tempo: [1.5, 0.25, 1.2, 0.35], cam: cam(STAND, { az: 72, w: 1.9, target: [0, 0.85, -0.3] }),
+  { id: 'reverse_lunge', bottom: true, name: 'Geri Lunge', equip: 'db', startW: 5, alt: true, each: true, prim: ['on_bacak', 'kalca'], sec: ['arka_bacak', 'baldir'], range: [8, 14], sets: 3, tempo: [1.5, 0.25, 1.2, 0.35], cam: cam(STAND, { az: 72, w: 1.9, target: [0, 0.85, -0.3] }),
     tips: ['Bir ayağınla geriye büyük bir adım at.', 'Arka diz yere yaklaşana kadar dikey in; ön diz ayak bileğinin üstünde kalır.', 'Ön topuktan iterek başlangıca dön, bacak değiştir.'] },
-  { id: 'sumo_squat', name: 'Sumo Squat', equip: 'db1', startW: 7, prim: ['on_bacak', 'kalca'], sec: ['arka_bacak'], range: [12, 20], sets: 3, tempo: DOWN, cam: cam(STAND, { az: 18, target: [0, 0.8, 0] }),
+  { id: 'sumo_squat', bottom: true, name: 'Sumo Squat', equip: 'db1', startW: 7, prim: ['on_bacak', 'kalca'], sec: ['arka_bacak'], range: [12, 20], sets: 3, tempo: DOWN, cam: cam(STAND, { az: 18, target: [0, 0.8, 0] }),
     tips: ['Ayaklar omuzdan geniş, parmak uçları 45 derece dışa bakar.', 'Dambılı iki elle bacak arasında tut; gövde dik in.', 'Dizler parmak uçlarının yönünde açılır; kalçayı sıkarak kalk.'] },
   { id: 'calf_raise', name: 'Baldır Kaldırma', equip: 'db', startW: 7, prim: ['baldir'], sec: [], range: [15, 25], sets: 3, tempo: [1.0, 0.6, 1.4, 0.2], cam: cam(STAND, { az: 78 }),
     tips: ['Ayak parmaklarının üzerinde olabildiğince yüksel.', 'Tepe noktada bir saniye bekle.', 'Topukları yavaşça indir; dizler düz kalır.'] },
@@ -49,7 +49,7 @@ const list = [
   { id: 'reverse_fly', name: 'Ters Fly', equip: 'db', startW: 3, prim: ['omuz', 'sirt'], sec: ['trapez'], range: [12, 18], sets: 3, tempo: UP, cam: cam(STAND, { az: 40, w: 2.0, target: [0, 0.85, 0.1] }),
     tips: ['Kalçadan öne eğil, sırt düz.', 'Dirsekler hafif bükülü; kolları yanlara kanat gibi aç.', 'Kürek kemiklerini birbirine yaklaştır, yavaş indir.'] },
 
-  { id: 'rdl', name: 'Romanian Deadlift', equip: 'db', startW: 7, prim: ['arka_bacak', 'kalca'], sec: ['bel', 'sirt'], range: [12, 18], sets: 4, tempo: DOWN, cam: cam(STAND, { az: 68, target: [0, 0.85, 0.05] }),
+  { id: 'rdl', bottom: true, name: 'Romanian Deadlift', equip: 'db', startW: 7, prim: ['arka_bacak', 'kalca'], sec: ['bel', 'sirt'], range: [12, 18], sets: 4, tempo: DOWN, cam: cam(STAND, { az: 68, target: [0, 0.85, 0.05] }),
     tips: ['Dizler hafif bükülü ve sabit; kalçayı geriye it.', 'Dambıllar bacaklara yakın, kaval kemiği ortasına kadar iner; sırt düz.', 'Arka bacakta gerginlik hissedince kalçayı öne sürerek doğrul.'] },
   { id: 'glute_bridge', name: 'Dambıllı Kalça Köprüsü', equip: 'db1', startW: 7, prim: ['kalca'], sec: ['arka_bacak', 'bel'], range: [12, 20], sets: 4, tempo: [1.1, 0.8, 1.5, 0.3], cam: cam(FLOOR),
     tips: ['Sırtüstü yat, dizler bükülü; dambılı kasığın üstünde tut.', 'Topuklardan iterek kalçayı kaldır; omuz-kalça-diz düz çizgi olsun.', 'Tepe noktada kalçayı sık ve bir saniye bekle.'] },
@@ -60,7 +60,7 @@ const list = [
     tips: ['Eller kulakların yanında; boynu çekme.', 'Kürek kemikleri yerden kalkana kadar karnı sıkarak yüksel.', 'Bel yerde kalır; yavaşça in.'] },
   { id: 'leg_raise', name: 'Bacak Kaldırma', equip: 'bw', prim: ['karin'], sec: ['on_bacak'], range: [8, 15], sets: 3, tempo: [1.5, 0.3, 1.9, 0.3], cam: cam(FLOOR, { h: 1.5, target: [0, 0.45, 0.2] }),
     tips: ['Sırtüstü yat, eller kalçanın yanında yerde.', 'Bacaklar düz, dik olana kadar kaldır.', 'Bel yerden ayrılmadan yavaşça indir; topuklar yere değmez.'] },
-  { id: 'russian_twist', name: 'Russian Twist', equip: 'db1', startW: 5, alt: true, prim: ['yan_karin'], sec: ['karin'], range: [16, 30], sets: 3, tempo: [0.7, 0.2, 0.7, 0.05], cam: cam(FLOOR, { az: 35, el: 18, w: 1.9, h: 1.4, target: [0, 0.45, 0.05] }),
+  { id: 'russian_twist', noTempo: true, name: 'Russian Twist', equip: 'db1', startW: 5, alt: true, prim: ['yan_karin'], sec: ['karin'], range: [16, 30], sets: 3, tempo: [0.7, 0.2, 0.7, 0.05], cam: cam(FLOOR, { az: 35, el: 18, w: 1.9, h: 1.4, target: [0, 0.45, 0.05] }),
     tips: ['Otur, gövdeyi hafif geriye yasla, sırt düz.', 'Dambılı iki elle tut; omuzlardan dönerek bir sağa bir sola götür.', 'Her dokunuş bir tekrar sayılır.'] },
   { id: 'plank', name: 'Plank', equip: 'bw', timed: true, prim: ['karin'], sec: ['yan_karin', 'omuz', 'bel'], range: [30, 90], sets: 3, tempo: [2, 0, 2, 0], cam: cam(FLOOR, { az: 62 }),
     tips: ['Dirsekler omuzların tam altında.', 'Baştan topuğa düz çizgi; kalça düşmesin.', 'Karnı ve kalçayı sık, nefesini tutma.'] },
@@ -89,7 +89,8 @@ export const WARMUP = ['arm_circles', 'torso_twist', 'bw_squat'];
 export const STRETCH = ['forward_fold', 'child_pose', 'cobra'];
 export const AUX_SEC = 30;
 
-// Pazartesi = 0
+export const WEEKDAYS = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+// Antrenman döngüsü: sırayla yapılır, kaçırılan gün sırayı bozmaz.
 export const DAYS = [
   { short: 'Pzt', title: 'Göğüs ve Triceps', items: ['sinav', 'floor_press', 'floor_fly', 'triceps_ext'] },
   { short: 'Sal', title: 'Sırt ve Biceps', items: ['row', 'pullover', 'curl', 'hammer'] },

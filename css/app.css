@@ -123,3 +123,43 @@ body.full #tabs { display: none; }
 .donewrap .card { text-align: left; } .donewrap .sect { text-align: left; } .donewrap .btn { margin-top: 22px; }
 .badge { width: 84px; height: 84px; border-radius: 50%; background: var(--ok); display: grid; place-items: center; margin: 0 auto 18px; box-shadow: 0 12px 40px -10px rgba(61, 220, 151, 0.6); }
 .badge .ic { width: 44px; height: 44px; color: #0b0d12; stroke-width: 2.8; }
+
+/* Seviye, hedef, rozet, grafik */
+div.day { cursor: default; }
+.lvl { margin-bottom: 14px; } .lvl.left { text-align: left; margin-top: 18px; }
+.lvlrow { display: flex; gap: 14px; align-items: center; }
+.lvlrow > div, .goal > div:first-child { flex: 1; min-width: 0; }
+.lvlno { width: 48px; height: 48px; border-radius: 15px; background: linear-gradient(140deg, #ffb347, #ff5a36); color: #1a0d07; font-size: 24px; font-weight: 800; display: grid; place-items: center; flex: none; }
+.lvl b { display: block; font-size: 16px; font-weight: 700; } .lvl span { font-size: 13px; color: var(--dim); }
+.lvl .lvlno { color: #1a0d07; font-size: 24px; }
+.goal { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.meter { height: 7px; border-radius: 99px; background: var(--card2); overflow: hidden; margin-top: 7px; }
+.meter i { display: block; height: 100%; border-radius: 99px; background: var(--acc2); }
+.meter.alt i { background: #6ea8ff; } .meter.ok i { background: var(--ok); }
+.notice { margin-bottom: 14px; border-color: #3a4666; background: #171d2b; }
+.notice b { font-size: 16px; } .notice p { font-size: 14px; color: #c5cbd8; margin: 5px 0 0; line-height: 1.45; } .notice .row2 { margin-top: 13px; grid-template-columns: 1fr 1.3fr; }
+.btn.sm { padding: 12px; font-size: 15px; border-radius: 13px; box-shadow: none; }
+.picker { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 0 16px 4px; scrollbar-width: none; } .picker::-webkit-scrollbar { display: none; }
+.picker button { flex: none; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; font-size: 14px; font-weight: 600; color: #c5cbd8; white-space: nowrap; }
+.picker button.on { border-color: var(--acc); color: var(--text); background: #23171a; }
+.picker em { display: block; font-style: normal; font-size: 11px; font-weight: 600; color: var(--acc2); }
+.tiles { margin-top: 0; }
+.badges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.bdg { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 8px 10px; text-align: center; opacity: 0.45; }
+.bdg.on { opacity: 1; border-color: #5a4a2a; background: #1e1a14; }
+.bdg .bi { width: 26px; height: 26px; color: #556074; } .bdg.on .bi { color: var(--acc2); fill: rgba(255, 179, 71, 0.25); }
+.bdg b { display: block; font-size: 13px; font-weight: 700; margin-top: 5px; } .bdg span { display: block; font-size: 11px; color: var(--dim); line-height: 1.3; margin-top: 2px; }
+.rows.two li div { min-width: 0; } .rows.two li div span { display: block; color: var(--text); } .rows.two small { display: block; font-size: 12.5px; color: var(--dim); margin-top: 1px; }
+.level + .level { margin-top: 8px; }
+.chart { width: 100%; height: auto; display: block; }
+.chart .cb { fill: #6ea8ff; } .chart .cb.sel { fill: #a9cbff; }
+.chart .cl { stroke: var(--line); stroke-width: 1; }
+.chart .cv { fill: var(--text); font-size: 11px; font-weight: 700; text-anchor: middle; } .chart .cx { fill: var(--dim); font-size: 10px; text-anchor: middle; }
+.tipline { font-size: 13px; color: var(--dim); margin-top: 8px; min-height: 18px; }
+.chip.t { background: rgba(110, 168, 255, 0.15); color: #9cc3ff; }
+.pill { display: inline-flex; align-items: center; gap: 6px; background: rgba(255, 179, 71, 0.14); color: var(--acc2); font-weight: 700; font-size: 14px; padding: 6px 12px; border-radius: 99px; margin: 8px auto 0; }
+.pill .ic { width: 16px; height: 16px; fill: currentColor; } .panel .pill { display: flex; width: fit-content; }
+.effs { display: grid; gap: 9px; margin-top: 14px; }
+.effs button { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; text-align: left; }
+.effs button:active { border-color: var(--acc); }
+.effs b { display: block; font-size: 17px; font-weight: 700; } .effs span { font-size: 13.5px; color: var(--dim); }
