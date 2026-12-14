@@ -9,7 +9,7 @@ import { say, hush, keepAwake, voices, voiceName, nextVoice } from './voice.js';
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app'), tabs = $('#tabs');
 let viewer = null;
-const view = () => (viewer ??= new Viewer());
+const view = () => { viewer ??= new Viewer(); viewer.figure.setHuman(!!S.settings.human); return viewer; };
 let route = { name: S.stars ? 'today' : 'goals' };
 let selDay = nextIdx();
 let draft = { ...defStars(), ...(S.stars ? { yan: S.stars.karin ?? 3 } : {}), ...(S.stars || {}) };
@@ -194,7 +194,7 @@ function settings() {
   <section class="card"><ul class="rows opts">
     <li><div><b>Dinlenme süresi</b><span>Setler arasında</span></div><div class="mini"><button data-act="rest" data-d="-15">−</button><b>${st.rest} sn</b><button data-act="rest" data-d="15">+</button></div></li>
     ${tog('voice', 'Sesli yönlendirme', 'Türkçe komutlar')}
-    <li data-act="voiceNext"><div><b>Ses</b><span>${voiceName() || 'Türkçe ses bulunamadı'}${voices().length > 1 ? ` · ${voices().length} ses var, değiştirmek için dokun` : ''}</span></div><button class="mbtn" data-act="voiceTest">Dene</button></li>${tog('warmup', 'Isınma', 'Başta 3 hareket')}${tog('finisher', 'Yağ yakım bitirişi', 'Sonda 4 dakika yüksek tempo')}${tog('stretch', 'Esneme', 'Sonda 3 hareket')}
+    <li data-act="voiceNext"><div><b>Ses</b><span>${voiceName() || 'Türkçe ses bulunamadı'}${voices().length > 1 ? ` · ${voices().length} ses var, değiştirmek için dokun` : ''}</span></div><button class="mbtn" data-act="voiceTest">Dene</button></li>${tog('human', 'Gerçekçi gövde (deneme)', 'Blender modeli; kapalıyken sade manken')}${tog('warmup', 'Isınma', 'Başta 3 hareket')}${tog('finisher', 'Yağ yakım bitirişi', 'Sonda 4 dakika yüksek tempo')}${tog('stretch', 'Esneme', 'Sonda 3 hareket')}
     <li data-act="goals"><div><b>Hedeflerimi düzenle</b><span>Bölge yıldızları ve program</span></div>${svg('chev', 'dim')}</li>
     <li data-act="shuffle"><div><b>Hareketleri yenile</b><span>Aynı yıldızlarla farklı hareketler; 4 haftada bir kendiliğinden yenilenir</span></div>${svg('chev', 'dim')}</li>
     ${deloadActive() ? '<li data-act="endDeload"><div><b>Hafif haftayı bitir</b><span>Normal set sayısına dön</span></div></li>' : '<li data-act="deload"><div><b>Hafif hafta başlat</b><span>7 gün boyunca birer set eksik</span></div></li>'}

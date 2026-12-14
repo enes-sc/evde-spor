@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { POSES, norm, mirror } from './poses.js';
+import { Human } from './human.js';
 
 const U = 0.3, F = 0.33, T = 0.44, SH = 0.43; // üst kol, ön kol (avuca kadar), uyluk, baldır
 const PI = Math.PI;
@@ -138,12 +139,25 @@ class Figure {
   }
 
   highlight(prim = [], sec = []) {
+    this.hl = [prim, sec]; this.human?.highlight(prim, sec);
     for (const [k, m] of Object.entries(this.mm)) {
       const p = prim.includes(k), s = sec.includes(k);
       m.color.setHex(p ? COL.prim : s ? COL.sec : COL.idle);
       m.emissive.setHex(p ? 0x7a1c08 : s ? 0x4a2a00 : 0x000000);
       m.emissiveIntensity = p ? 0.55 : s ? 0.3 : 0;
     }
+  }
+
+  // Gerçekçi gövdeyi açar ya da kapatır; model ilk açılışta yüklenir.
+  setHuman(on) {
+    this.wantHuman = on;
+    if (on && !this.human) { this.human = new Human(); this.root.add(this.human.root); this.human.load('models/insan.glb').then(() => { this.human.highlight(...(this.hl || [[], []])); this.swap(); }).catch((e) => { console.error(e); this.human.failed = true; }); }
+    this.swap();
+  }
+  swap() {
+    const h = !!(this.wantHuman && this.human?.ready);
+    if (this.human) this.human.root.visible = h;
+    for (const g of [this.pelvis, this.abd, this.chest, this.head, ...['L', 'R'].flatMap((s) => Object.values(this.limb[s]))]) g.visible = !h;
   }
 
   apply(P) {
@@ -154,7 +168,7 @@ class Figure {
     this.abd.position.copy(lum); this.abd.quaternion.copy(qP).slerp(qC, 0.5);
     this.chest.position.copy(lum); this.chest.quaternion.copy(qC);
     this.head.position.copy(lum).add(new THREE.Vector3(0, 0.42, 0).applyQuaternion(qC)); this.head.quaternion.copy(qH);
-    const hands = {};
+    const hands = {}, J = { pp, qP, qC, qH, lum };
     for (const s of ['L', 'R']) {
       const sx = s === 'L' ? 1 : -1, a = P['arm' + s], l = P['leg' + s], Lm = this.limb[s];
       const sh = lum.clone().add(new THREE.Vector3(sx * 0.2, 0.36, 0).applyQuaternion(qC));
@@ -177,6 +191,7 @@ class Figure {
       const [kn, an] = ik(hip, lp(l.foot), T, SH, lpole);
       place(Lm.th, hip, kn, lpole); place(Lm.sh, kn, an, lpole);
       orient(Lm.ft, an, ld(l.toe), l.footUp ? ld(l.footUp) : kn.clone().sub(an));
+      J[s] = { sh, el, ha, afront: front, hip, kn, an, lfront: lpole, toe: ld(l.toe), up: l.footUp ? ld(l.footUp) : kn.clone().sub(an) };
     }
     if (P.dbBoth) {
       const b = P.dbBoth, d = this.db.L, rot = (v) => (b.space === 'chest' ? V(v).applyQuaternion(qC) : V(v));
@@ -184,6 +199,7 @@ class Figure {
       d.position.copy(hands.L).add(hands.R).multiplyScalar(0.5).add(rot(b.off));
       d.quaternion.setFromUnitVectors(YAX, rot(b.axis).normalize());
     }
+    if (this.wantHuman && this.human?.ready) this.human.pose(J);
   }
 }
 
