@@ -181,7 +181,9 @@ class Figure {
       const front = pole.clone().negate();
       place(Lm.ua, sh, el, front); place(Lm.fa, el, ha, front); hands[s] = ha;
       const d = this.db[s];
-      if (a.db && !P.dbBoth) { d.visible = true; d.position.copy(ha); d.quaternion.setFromUnitVectors(YAX, dr(a.db).normalize()); }
+      if (a.db && !P.dbBoth) { d.visible = true; d.position.copy(ha); // Bilek düz kalsın: dambıl ekseni ön kola dik tutulur.
+        const fd = ha.clone().sub(el).normalize(), ax = dr(a.db).normalize(), sq = ax.clone().addScaledVector(fd, -ax.dot(fd));
+        d.quaternion.setFromUnitVectors(YAX, sq.lengthSq() > 0.05 ? sq.normalize() : ax); }
       else d.visible = false;
 
       const hip = pp.clone().add(new THREE.Vector3(sx * 0.095, 0, 0).applyQuaternion(qP));
@@ -191,7 +193,7 @@ class Figure {
       const [kn, an] = ik(hip, lp(l.foot), T, SH, lpole);
       place(Lm.th, hip, kn, lpole); place(Lm.sh, kn, an, lpole);
       orient(Lm.ft, an, ld(l.toe), l.footUp ? ld(l.footUp) : kn.clone().sub(an));
-      J[s] = { sh, el, ha, afront: front, hip, kn, an, lfront: lpole, toe: ld(l.toe), up: l.footUp ? ld(l.footUp) : kn.clone().sub(an) };
+      J[s] = { db: a.db ? dr(a.db) : null, sh, el, ha, afront: front, hip, kn, an, lfront: lpole, toe: ld(l.toe), up: l.footUp ? ld(l.footUp) : kn.clone().sub(an) };
     }
     if (P.dbBoth) {
       const b = P.dbBoth, d = this.db.L, rot = (v) => (b.space === 'chest' ? V(v).applyQuaternion(qC) : V(v));
@@ -199,7 +201,12 @@ class Figure {
       d.position.copy(hands.L).add(hands.R).multiplyScalar(0.5).add(rot(b.off));
       d.quaternion.setFromUnitVectors(YAX, rot(b.axis).normalize());
     }
-    if (this.wantHuman && this.human?.ready) this.human.pose(J);
+    let lift = 0;
+    if (this.wantHuman && this.human?.ready) {
+      if (P.dbBoth) J.dbBoth = P.dbBoth.space === 'chest' ? V(P.dbBoth.axis).applyQuaternion(qC) : V(P.dbBoth.axis);
+      lift = this.human.pose(J);
+    }
+    for (const d of [this.db.L, this.db.R]) d.position.y += lift;
   }
 }
 
@@ -223,7 +230,14 @@ export class Viewer {
     key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 5; key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
     Object.assign(key.shadow.camera, { left: -2.2, right: 2.2, top: 2.6, bottom: -2.2, near: 0.5, far: 14 });
     const rim = new THREE.DirectionalLight(0x7fa8ff, 1.6); rim.position.set(-3, 2.5, -3.5);
-    sc.add(key, rim, new THREE.HemisphereLight(0xdfe8ff, 0x1a1c24, 0.55));
+    const top = new THREE.DirectionalLight(0xffffff, 0.5); top.position.set(0.15, 6, 0.1); top.castShadow = true;
+    top.shadow.mapSize.set(1024, 1024); top.shadow.radius = 9; top.shadow.bias = -0.0004; top.shadow.normalBias = 0.02;
+    Object.assign(top.shadow.camera, { left: -1.6, right: 1.6, top: 1.6, bottom: -1.6, near: 0.5, far: 9 });
+    sc.add(key, rim, top, new THREE.HemisphereLight(0xdfe8ff, 0x1a1c24, 0.55));
+    // Boştayken kamera yavaşça döner; dokununca durur, bırakınca birkaç saniye sonra sürer.
+    c.autoRotate = true; c.autoRotateSpeed = 1.4; this.spin = true;
+    c.addEventListener('start', () => { clearTimeout(this.spinT); c.autoRotate = false; });
+    c.addEventListener('end', () => { clearTimeout(this.spinT); this.spinT = setTimeout(() => { c.autoRotate = this.spin; }, 3500); });
 
     // Zemin: yumuşak ışık halkası, gölge düzlemi ve mat
     const cv = document.createElement('canvas'); cv.width = cv.height = 256;
@@ -246,6 +260,8 @@ export class Viewer {
     this.ro = new ResizeObserver(() => this.resize());
     this.frame = this.frame.bind(this);
   }
+
+  setSpin(on) { if (this.spin === on) return; this.spin = on; clearTimeout(this.spinT); this.controls.autoRotate = on; }
 
   mount(host) {
     if (this.host === host) return;

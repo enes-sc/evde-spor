@@ -192,3 +192,9 @@ div.day { cursor: default; }
 .brow label { flex: 1; min-width: 0; font-size: 12.5px; color: var(--dim); }
 .brow input { display: block; width: 100%; margin-top: 5px; background: var(--card2); border: 1px solid var(--line); border-radius: 11px; padding: 10px 12px; color: var(--text); font-size: 16px; }
 .bodyc .note { margin-top: 12px; } .inl { color: #ff7b7b; font-size: inherit; text-decoration: underline; padding: 0; }
+
+/* Eklem güvenliği */
+.safe { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.safe li { background: var(--card); border: 1px solid var(--line); border-left: 3px solid #ffb347; border-radius: 12px; padding: 11px 13px; }
+.safe b { display: block; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #ffb347; margin-bottom: 3px; }
+.safe span { font-size: 14.5px; line-height: 1.45; color: var(--text); }

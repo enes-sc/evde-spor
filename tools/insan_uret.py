@@ -15,6 +15,19 @@ if h.data.shape_keys: bpy.ops.object.shape_key_remove(all=True, apply_mix=True) 
 HumanService.add_builtin_rig(h, 'game_engine')
 arm = [o for o in bpy.data.objects if o.type == 'ARMATURE'][0]
 
+# Göz, kaş ve saç (MakeHuman CC0 varlık paketi; yol MH_ASSETS ile verilir).
+ASSETS = os.environ.get('MH_ASSETS', '')
+extra = []
+for kind, rel, name in (('Eyes', 'eyes/low-poly/low-poly.mhclo', 'goz'), ('Eyebrows', 'eyebrows/eyebrow001/eyebrow001.mhclo', 'kas'), ('Hair', 'hair/%s/%s.mhclo' % ((os.environ.get('MH_HAIR', 'short02'),) * 2), 'sac')):
+    f = os.path.join(ASSETS, rel)
+    if not os.path.exists(f): print('YOK', f); continue
+    o = HumanService.add_mhclo_asset(f, h, asset_type=kind, subdiv_levels=0, material_type='MAKESKIN', set_up_rigging=True, interpolate_weights=True, import_subrig=False, import_weights=True)
+    for m in list(o.modifiers):
+        if m.type in ('SUBSURF', 'MASK'): o.modifiers.remove(m)
+    o.data.materials.clear(); o.data.materials.append(bpy.data.materials.new(name)); o.name = name
+    for pl in o.data.polygons: pl.use_smooth = True
+    extra.append(o)
+
 # Şekil anahtarlarını sabitle, yardımcı geometriyi sil.
 bpy.context.view_layer.objects.active = h
 for m in list(h.modifiers):
@@ -59,6 +72,8 @@ h.data.materials.append(mat)
 
 print('VERTS', len(h.data.vertices), 'ZMIN', min(zs), 'ZMAX', max(zs))
 bpy.ops.object.select_all(action='DESELECT'); h.select_set(True); arm.select_set(True)
+for o in extra: o.select_set(True)
+h.name = 'govde'
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'insan.glb'), export_format='GLB', use_selection=True, export_yup=True, export_skins=True, export_animations=False,
-    export_apply=False, export_vertex_color='ACTIVE', export_all_vertex_colors=True, export_normals=True, export_texcoords=False, export_materials='EXPORT', export_draco_mesh_compression_enable=False)
+    export_apply=False, export_vertex_color='ACTIVE', export_all_vertex_colors=True, export_normals=True, export_texcoords=True, export_materials='EXPORT', export_draco_mesh_compression_enable=False)
 print('OK', os.path.getsize(os.path.join(OUT, 'insan.glb')))

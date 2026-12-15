@@ -58,7 +58,7 @@ export const POSES = {
 
   // ---- Omuz ----
   shoulder_press: (t) => ({ ...STAND, leg: legStand(0.12),
-    arm: { space: 'chest', hand: L3([0.42, 0.56, 0.12], [0.19, 0.975, 0.02], t), pole: [1, -0.6, 0.1], db: [1, 0, 0] } }),
+    arm: { space: 'chest', hand: [L(0.46, 0.2, t * t * t), L(0.57, 0.975, t), L(0.08, 0.02, t)], pole: [1, -0.6, 0.1], db: [1, 0, 0] } }),
   lateral_raise: (t) => {
     const b = deg(L(8, 86, t));
     return { ...STAND, leg: legStand(),
@@ -218,7 +218,7 @@ export const POSES = {
   arnold_press: (t) => ({ ...STAND, leg: legStand(0.12),
     arm: { space: 'chest', hand: L3([0.1, 0.42, 0.2], [0.19, 0.975, 0.02], t), pole: L3([0.2, -1, 0.3], [1, -0.6, 0.1], t), db: [1, 0, 0] } }),
   one_arm_press: (t) => ({ ...STAND, leg: legStand(0.13),
-    armL: { space: 'chest', hand: L3([0.42, 0.56, 0.12], [0.19, 0.975, 0.02], t), pole: [1, -0.6, 0.1], db: [1, 0, 0] },
+    armL: { space: 'chest', hand: [L(0.46, 0.2, t * t * t), L(0.57, 0.975, t), L(0.08, 0.02, t)], pole: [1, -0.6, 0.1], db: [1, 0, 0] },
     armR: { space: 'chest', hand: [-0.19, -0.1, 0.05], pole: [-1, 0, -0.6] } }),
   alt_curl: (t) => {
     const a = deg(L(10, 140, t));

@@ -9,7 +9,9 @@ import { say, hush, keepAwake, voices, voiceName, nextVoice } from './voice.js';
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app'), tabs = $('#tabs');
 let viewer = null;
-const view = () => { viewer ??= new Viewer(); viewer.figure.setHuman(!!S.settings.human); return viewer; };
+if (S.settings.human == null) S.settings.human = true;
+if (S.settings.spin == null) S.settings.spin = true;
+const view = () => { viewer ??= new Viewer(); viewer.figure.setHuman(!!S.settings.human); viewer.setSpin(!!S.settings.spin); return viewer; };
 let route = { name: S.stars ? 'today' : 'goals' };
 let selDay = nextIdx();
 let draft = { ...defStars(), ...(S.stars ? { yan: S.stars.karin ?? 3 } : {}), ...(S.stars || {}) };
@@ -54,6 +56,28 @@ async function exportData() {
   try { const f = new File([text], name, { type: 'application/json' }); if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); return render(); } } catch (e) { if (e.name === 'AbortError') return render(); }
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
   Object.assign(document.createElement('a'), { href: url, download: name }).click(); setTimeout(() => URL.revokeObjectURL(url), 5000); render();
+}
+// Hareketin türüne göre eklem güvenliği uyarıları (bilek, diz, bel, omuz, boyun).
+const FLOORHAND = ['sinav', 'wide_pushup', 'diamond_pushup', 'pike_pushup', 'mountain_climber', 'bird_dog', 'donkey_kick', 'cobra'];
+const HINGE = ['row', 'one_arm_row', 'reverse_fly', 'kickback', 'rdl', 'single_leg_rdl'];
+const OVERHEAD = ['shoulder_press', 'arnold_press', 'one_arm_press', 'thruster', 'triceps_ext'];
+const KNEE = ['squat', 'sumo_squat', 'front_squat', 'bw_squat', 'thruster', 'reverse_lunge', 'split_squat', 'side_lunge'];
+const NECK = ['crunch', 'bicycle_crunch', 'heel_touch', 'russian_twist', 'superman', 'prone_y'];
+const LOWBACK = ['leg_raise', 'reverse_crunch', 'dead_bug', 'plank', 'sinav', 'wide_pushup', 'diamond_pushup', 'mountain_climber', 'renegade_row'];
+function safety(ex) {
+  const a = [], id = ex.id;
+  if (ex.equip !== 'bw' && id !== 'renegade_row') a.push(['Bilek', 'Bileği düz tut: elin üstü ön kolunla aynı çizgide kalsın, dambıl bileği geriye ya da öne kırmasın. Dambılı parmak ucunda değil avucun ortasında sık.']);
+  if (FLOORHAND.includes(id)) a.push(['Bilek', 'Eller omuzların altında, parmaklar açık ve ileri baksın; yük avucun tamamına yayılsın. Bilek ağrırsa dambılları yere koyup saplarından tutarak yap, bilek düz kalır.']);
+  if (id === 'renegade_row') a.push(['Bilek', 'Dambılların sapını sıkı kavra, bilek düz kalsın; yerdeki dambıl yuvarlanmasın diye altıgen başlı dambıl ya da düz zemin şart.']);
+  if (KNEE.includes(id)) a.push(['Diz', 'Diz, ayak ucuyla aynı yöne baksın; içe çökmesin. Topuklar yerden kalkmasın, ağırlık ayağın ortasında olsun.']);
+  if (HINGE.includes(id)) a.push(['Bel', 'Kalçadan menteşelen, bel düz kalsın; sırt yuvarlanırsa ağırlığı azalt ya da daha az eğil. Boyun omurganın devamı, yere bak.']);
+  if (OVERHEAD.includes(id)) a.push(['Omuz ve bel', 'Dambıllar yukarıdayken bel aşırı çukurlaşmasın: karnı ve kalçayı sık. Dirsekler tam kilitlenmeden dur; omuzda sıkışma hissedersen dirsekleri biraz öne al.']);
+  if (LOWBACK.includes(id)) a.push(['Bel', 'Bel çukurlaşıp yerden kalkıyor ya da kalça düşüyorsa hareketi kısalt. Karın sıkı, kaburgalar aşağıda.']);
+  if (NECK.includes(id)) a.push(['Boyun', 'Çeneyi göğse bastırma, başı ellerle çekme; bakış hafif ileride, boyun uzun.']);
+  if (['lateral_raise', 'front_raise'].includes(id)) a.push(['Omuz', 'Dambılı omuz hizasından yukarı kaldırma, sallanarak hız alma; omuzlar kulaklara çıkmasın.']);
+  if (['floor_press', 'floor_fly', 'squeeze_press', 'one_arm_floor_press', 'skullcrusher', 'pullover'].includes(id)) a.push(['Omuz ve dirsek', 'Dirsekleri yere çarpmadan, kontrollü indir. Dambıl yüzün üstündeyken tutuşu gevşetme.']);
+  if (['side_plank', 'side_plank_dip', 'plank'].includes(id)) a.push(['Omuz', 'Dirsek tam omzun altında olsun; omuz kulağa çökmesin, yeri it.']);
+  return a.length ? `<h3 class="sect">Eklem güvenliği</h3><ul class="safe">${a.map(([k, t]) => `<li><b>${k}</b><span>${t}</span></li>`).join('')}</ul>` : '';
 }
 function estMin(day) {
   let s = 0;
@@ -156,6 +180,7 @@ function detail(id) {
       <p class="note">${fc.ready ? fc.text : `Tahmin için en az 3 kayıt ve 10 günlük geçmiş gerekiyor (şu an ${fc.n} kayıt).`}</p>`}
     <h3 class="sect">Doğru form</h3>
     <ol class="tips">${ex.tips.map((t) => `<li>${t}</li>`).join('')}</ol>
+    ${safety(ex)}
     ${hist.length ? `<h3 class="sect">Gelişim</h3>${chart(ex, hist)}` : ''}
     ${altHtml}
   </div></div>`;
@@ -194,7 +219,7 @@ function settings() {
   <section class="card"><ul class="rows opts">
     <li><div><b>Dinlenme süresi</b><span>Setler arasında</span></div><div class="mini"><button data-act="rest" data-d="-15">−</button><b>${st.rest} sn</b><button data-act="rest" data-d="15">+</button></div></li>
     ${tog('voice', 'Sesli yönlendirme', 'Türkçe komutlar')}
-    <li data-act="voiceNext"><div><b>Ses</b><span>${voiceName() || 'Türkçe ses bulunamadı'}${voices().length > 1 ? ` · ${voices().length} ses var, değiştirmek için dokun` : ''}</span></div><button class="mbtn" data-act="voiceTest">Dene</button></li>${tog('human', 'Gerçekçi gövde (deneme)', 'Blender modeli; kapalıyken sade manken')}${tog('warmup', 'Isınma', 'Başta 3 hareket')}${tog('finisher', 'Yağ yakım bitirişi', 'Sonda 4 dakika yüksek tempo')}${tog('stretch', 'Esneme', 'Sonda 3 hareket')}
+    <li data-act="voiceNext"><div><b>Ses</b><span>${voiceName() || 'Türkçe ses bulunamadı'}${voices().length > 1 ? ` · ${voices().length} ses var, değiştirmek için dokun` : ''}</span></div><button class="mbtn" data-act="voiceTest">Dene</button></li>${tog('human', 'Gerçekçi gövde', 'Kapalıyken sade manken')}${tog('spin', 'Kamera kendiliğinden dönsün', 'Dokunmadığında hareketin çevresinde yavaşça döner')}${tog('warmup', 'Isınma', 'Başta 3 hareket')}${tog('finisher', 'Yağ yakım bitirişi', 'Sonda 4 dakika yüksek tempo')}${tog('stretch', 'Esneme', 'Sonda 3 hareket')}
     <li data-act="goals"><div><b>Hedeflerimi düzenle</b><span>Bölge yıldızları ve program</span></div>${svg('chev', 'dim')}</li>
     <li data-act="shuffle"><div><b>Hareketleri yenile</b><span>Aynı yıldızlarla farklı hareketler; 4 haftada bir kendiliğinden yenilenir</span></div>${svg('chev', 'dim')}</li>
     ${deloadActive() ? '<li data-act="endDeload"><div><b>Hafif haftayı bitir</b><span>Normal set sayısına dön</span></div></li>' : '<li data-act="deload"><div><b>Hafif hafta başlat</b><span>7 gün boyunca birer set eksik</span></div></li>'}
