@@ -1,6 +1,6 @@
 import { EX, MAIN, REGIONS, WEEKDAYS, WARMUP, STRETCH, FINISHER, AUX_SEC, MUSCLE } from './data.js';
 import { S, save, replaceAll, resetAll, ymd, dayIdx, hasDb, weights, progOf, fmtTarget, applyProgress, streak, weekDone,
-  techLabel, tempoFor, setXP, better, fmtSet, replay, levelOf, weekGoal, badges, nextIdx, gapDays, doneToday,
+  techLabel, tempoFor, setXP, better, fmtSet, replay, levelOf, weekGoal, badges, nextIdx, promoteDay, gapDays, doneToday,
   deloadActive, deloadDue, startDeload, snoozeDeload, setsFor, historyOf, forecast,
   planDays, setStars, reshuffle, allocate, defStars, isBanned, alternatives, swapInDay, banEx, unbanEx } from './store.js';
 import { Viewer } from './rig.js';
@@ -119,6 +119,7 @@ function today() {
     <p class="eyebrow">${selDay === nx ? (doneToday() ? 'Bugün tamam · sıradaki' : 'Sıradaki antrenman') : 'Seçtiğin antrenman'}</p>
     <h2>${day.title}</h2>
     <p class="meta">${day.items.length} hareket · yaklaşık ${estMin(day)} dk${S.settings.warmup ? ' · ısınma' : ''}${S.settings.finisher ? ' · yağ yakım' : ''}${S.settings.stretch ? ' · esneme' : ''}</p>
+    ${selDay === nx ? '' : `<p class="sub" style="margin:6px 0 0">Bunu yaparsan program buna göre güncellenir: “${planDays()[nx].title}” ve sonrakiler sırasını koruyup birer gün kayar, hiçbiri atlanmaz.</p>`}
     <ul class="exlist">${day.items.map((id) => { const ex = EX[id], tl = techLabel(ex); return exRow(ex, fmtTarget(ex, planOf(ex)) + (tl ? ` · ${tl}` : ''), selDay); }).join('')}</ul>
     <p class="note">Bir hareketi değiştirmek ya da programdan çıkarmak için üstüne dokun.</p>
     <button class="btn primary" data-act="start">Antrenmana Başla</button>
@@ -349,7 +350,7 @@ function finish() {
     if (W.newPR[id]) prs.push({ name: ex.name, text: fmtSet(ex, W.newPR[id]) });
   }
   const dur = Math.round((Date.now() - W.t0) / 1000);
-  if (items.length) { S.log.push({ date: ymd(), day: W.di, title: day.title, dur, items }); S.ptr = (W.di + 1) % 7; if (!W.deload) S.since += 1; save(); }
+  if (items.length) { const at = promoteDay(W.di); S.log.push({ date: ymd(), day: at, title: day.title, dur, items }); S.ptr = (at + 1) % 7; if (!W.deload) S.since += 1; save(); }
   const xp = replay().xp, lvlUp = levelOf(xp).lvl > lvl0, nb = badges().filter((b) => b.on && !had.has(b.id));
   keepAwake(false);
   say(`Antrenman tamamlandı. Eline sağlık.${lvlUp ? ` Seviye ${levelOf(xp).lvl} oldun.` : ''}${nb.length ? ` Yeni rozet: ${nb[0].name}.` : ''}`);

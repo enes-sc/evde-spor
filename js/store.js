@@ -255,6 +255,14 @@ export function planDays() {
   return S.plan.days;
 }
 export function setStars(stars) { S.stars = { ...stars }; S.ptr = 0; makePlan(0); }
+// Sıra dışı seçilen gün öne alınır; öbür günler sırasını koruyarak birer kayar, hiçbiri atlanmaz.
+export function promoteDay(di) {
+  const days = planDays(), nx = nextIdx();
+  if (di === nx) return di;
+  const [d] = days.splice(di, 1), pos = di < nx ? nx - 1 : nx;
+  days.splice(pos, 0, d); save();
+  return pos;
+}
 export function reshuffle() { makePlan((S.plan?.rot || 0) + 1); }
 
 // ---------- Alternatifler, değiştirme, programdan çıkarma ----------
