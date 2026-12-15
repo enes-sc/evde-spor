@@ -204,9 +204,9 @@ export function forecast(ex) {
 export const SLOTS = 28; // haftada 7 gün × 4 hareket
 export const defStars = () => Object.fromEntries(REGIONS.map((r) => [r.id, 3]));
 const capOf = (id) => (id === 'baldir' ? 3 : 8);
-const ORDER = ['bacak', 'kalca', 'gogus', 'sirt', 'omuz', 'kol', 'baldir', 'yan', 'karin'];
-const PLAN_V = 2; // bölge listesi değişince eski planlar yeniden kurulur
-const starOf = (stars, id) => stars[id] ?? stars.karin ?? 3;
+const ORDER = ['bacak', 'kalca', 'gogus', 'sirt', 'omuz', 'kol', 'baldir', 'bel', 'yan', 'karin'];
+const PLAN_V = 3; // bölge listesi değişince eski planlar yeniden kurulur
+const starOf = (stars, id) => stars[id] ?? (id === 'bel' ? stars.yan : undefined) ?? stars.karin ?? 3;
 
 // Haftalık hareket sayısını bölgelere yıldız oranında dağıtır.
 export function allocate(stars) {

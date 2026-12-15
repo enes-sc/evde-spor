@@ -148,6 +148,17 @@ class Figure {
     }
   }
 
+  // Yakından bakılacak eklemin konumu; iki taraftan kameraya yakın olanı.
+  jointPos(key, cam) {
+    const J = this.J; if (!J) return null;
+    const k = { bilek: 'ha', dirsek: 'el', omuz: 'sh', diz: 'kn', ayak: 'an', kalca: 'hip' }[key];
+    let p;
+    if (k) p = J.L[k].distanceToSquared(cam) < J.R[k].distanceToSquared(cam) ? J.L[k] : J.R[k];
+    else if (key === 'bel') p = J.lum;
+    else if (key === 'boyun') p = J.lum.clone().add(new THREE.Vector3(0, 0.44, 0).applyQuaternion(J.qC));
+    return p ? p.clone().add(new THREE.Vector3(0, this.liftY || 0, 0)) : null;
+  }
+
   // Gerçekçi gövdeyi açar ya da kapatır; model ilk açılışta yüklenir.
   setHuman(on) {
     this.wantHuman = on;
@@ -207,6 +218,7 @@ class Figure {
       lift = this.human.pose(J);
     }
     for (const d of [this.db.L, this.db.R]) d.position.y += lift;
+    this.J = J; this.liftY = lift;
   }
 }
 
@@ -224,7 +236,7 @@ export class Viewer {
     sc.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; sc.environmentIntensity = 0.5;
     this.camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
     const c = (this.controls = new OrbitControls(this.camera, this.el));
-    c.enablePan = false; c.enableDamping = true; c.dampingFactor = 0.08; c.minDistance = 1.6; c.maxDistance = 8; c.maxPolarAngle = PI / 2 - 0.04;
+    c.enablePan = false; c.enableDamping = true; c.dampingFactor = 0.08; c.minDistance = 0.45; c.maxDistance = 8; c.maxPolarAngle = PI / 2 - 0.04;
 
     const key = new THREE.DirectionalLight(0xfff2e6, 1.9); key.position.set(2.5, 5, 3.5); key.castShadow = true;
     key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 5; key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
@@ -261,6 +273,10 @@ export class Viewer {
     this.frame = this.frame.bind(this);
   }
 
+  focus(key) {
+    this.focusKey = key && key !== 'tum' ? key : null; this.focusT = 1.2;
+    if (!this.focusKey && this.ex) this.frameCamera(false);
+  }
   setSpin(on) { if (this.spin === on) return; this.spin = on; clearTimeout(this.spinT); this.controls.autoRotate = on; }
 
   mount(host) {
@@ -282,7 +298,7 @@ export class Viewer {
     this.ex = ex;
     this.figure.highlight(ex.prim, ex.sec);
     if (weight) this.figure.setWeight(weight);
-    if (!same) { this.time = 0; this.frameCamera(true); }
+    if (!same) { this.time = 0; this.focusKey = null; this.frameCamera(true); }
     this.update();
   }
 
@@ -315,7 +331,18 @@ export class Viewer {
     if (!this.running) return;
     requestAnimationFrame(this.frame);
     const dt = Math.min((now - this.last) / 1000, 0.1); this.last = now;
-    this.time += dt; this.update(); this.controls.update();
+    this.time += dt; this.update();
+    // Yakından bakma: seçilen eklem ekranın ortasında tutulur.
+    if (this.focusKey) {
+      const p = this.figure.jointPos(this.focusKey, this.camera.position), c = this.controls;
+      if (p) {
+        const dir = this.camera.position.clone().sub(c.target), d = dir.length(); dir.normalize();
+        c.target.lerp(p, 0.18);
+        this.focusT = Math.max(0, this.focusT - dt);
+        this.camera.position.copy(c.target).addScaledVector(dir, this.focusT > 0 ? d + (0.95 - d) * 0.14 : d);
+      }
+    }
+    this.controls.update();
     this.renderer.render(this.scene, this.camera);
   }
 }

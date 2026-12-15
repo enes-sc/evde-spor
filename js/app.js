@@ -10,11 +10,12 @@ const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app'), tabs = $('#tabs');
 let viewer = null;
 if (S.settings.human == null) S.settings.human = true;
+if (S.settings.lock == null) S.settings.lock = true;
 if (S.settings.spin == null) S.settings.spin = true;
 const view = () => { viewer ??= new Viewer(); viewer.figure.setHuman(!!S.settings.human); viewer.setSpin(!!S.settings.spin); return viewer; };
 let route = { name: S.stars ? 'today' : 'goals' };
 let selDay = nextIdx();
-let draft = { ...defStars(), ...(S.stars ? { yan: S.stars.karin ?? 3 } : {}), ...(S.stars || {}) };
+let draft = { ...defStars(), ...(S.stars ? { yan: S.stars.karin ?? 3, bel: S.stars.yan ?? S.stars.karin ?? 3 } : {}), ...(S.stars || {}) };
 let lastRoute = '';
 let W = null; // süren antrenman
 
@@ -59,13 +60,14 @@ async function exportData() {
 }
 // Hareketin türüne göre eklem güvenliği uyarıları (bilek, diz, bel, omuz, boyun).
 const FLOORHAND = ['sinav', 'wide_pushup', 'diamond_pushup', 'pike_pushup', 'mountain_climber', 'bird_dog', 'donkey_kick', 'cobra'];
-const HINGE = ['row', 'one_arm_row', 'reverse_fly', 'kickback', 'rdl', 'single_leg_rdl'];
+const HINGE = ['good_morning', 'row', 'one_arm_row', 'reverse_fly', 'kickback', 'rdl', 'single_leg_rdl'];
 const OVERHEAD = ['shoulder_press', 'arnold_press', 'one_arm_press', 'thruster', 'triceps_ext'];
 const KNEE = ['squat', 'sumo_squat', 'front_squat', 'bw_squat', 'thruster', 'reverse_lunge', 'split_squat', 'side_lunge'];
-const NECK = ['crunch', 'bicycle_crunch', 'heel_touch', 'russian_twist', 'superman', 'prone_y'];
+const NECK = ['swimmer', 'prone_leg_raise', 'crunch', 'bicycle_crunch', 'heel_touch', 'russian_twist', 'superman', 'prone_y'];
 const LOWBACK = ['leg_raise', 'reverse_crunch', 'dead_bug', 'plank', 'sinav', 'wide_pushup', 'diamond_pushup', 'mountain_climber', 'renegade_row'];
 function safety(ex) {
   const a = [], id = ex.id;
+  if (['superman', 'swimmer', 'prone_leg_raise', 'cobra'].includes(id)) a.push(['Bel', 'Yükseğe değil uzağa uzan: beli sıkıştıracak kadar kaldırma, kalçayı sık. Belde batma ya da bacağa vuran ağrı olursa bırak.']);
   if (ex.equip !== 'bw' && id !== 'renegade_row') a.push(['Bilek', 'Bileği düz tut: elin üstü ön kolunla aynı çizgide kalsın, dambıl bileği geriye ya da öne kırmasın. Dambılı parmak ucunda değil avucun ortasında sık.']);
   if (FLOORHAND.includes(id)) a.push(['Bilek', 'Eller omuzların altında, parmaklar açık ve ileri baksın; yük avucun tamamına yayılsın. Bilek ağrırsa dambılları yere koyup saplarından tutarak yap, bilek düz kalır.']);
   if (id === 'renegade_row') a.push(['Bilek', 'Dambılların sapını sıkı kavra, bilek düz kalsın; yerdeki dambıl yuvarlanmasın diye altıgen başlı dambıl ya da düz zemin şart.']);
@@ -97,6 +99,8 @@ function today() {
     <div class="row2"><button class="btn ghost sm" data-act="snooze">Şimdi değil</button><button class="btn primary sm" data-act="deload">Hafif haftayı başlat</button></div></section>`;
   else if (deloadActive()) banner = `<section class="card padc notice"><b>Hafif hafta</b><p>${fmtDate(S.deloadUntil)} tarihine kadar her hareket bir set eksik, hedefler sabit.</p></section>`;
   else if (gap >= 1 && !doneToday()) banner = `<section class="card padc notice"><b>Program kaydırıldı</b><p>${gap} gün boş geçti. Sıra bozulmadı; kaldığın antrenmandan devam ediyorsun.</p></section>`;
+  if (activeOk()) banner = `<section class="card padc notice"><b>Yarım kalan antrenman</b><p>${planDays()[S.active.di]?.title || 'Antrenman'} · ${S.active.i}/${S.active.steps.length} adım tamamlandı. Kaldığın yerden sürdürebilirsin.</p>
+    <div class="row2"><button class="btn ghost sm" data-act="dropActive">Sil</button><button class="btn primary sm" data-act="resume">Devam et</button></div></section>` + banner;
   const body = S.body || [], lastB = body.at(-1);
   const hadBanner = !!banner;
   if (S.log.length >= 3 && ago(S.lastBackup || S.log[0].date) >= 14 && !(S.backupSnooze && ymd() < S.backupSnooze)) banner += `<section class="card padc notice"><b>Yedek alma zamanı</b><p>Kayıtların yalnız bu telefonda duruyor${S.lastBackup ? `; son yedek ${fmtDate(S.lastBackup)}` : ' ve hiç yedek alınmadı'}. Dosyalar'a ya da iCloud'a bir kopya kaydet.</p>
@@ -219,7 +223,7 @@ function settings() {
   <section class="card"><ul class="rows opts">
     <li><div><b>Dinlenme süresi</b><span>Setler arasında</span></div><div class="mini"><button data-act="rest" data-d="-15">−</button><b>${st.rest} sn</b><button data-act="rest" data-d="15">+</button></div></li>
     ${tog('voice', 'Sesli yönlendirme', 'Türkçe komutlar')}
-    <li data-act="voiceNext"><div><b>Ses</b><span>${voiceName() || 'Türkçe ses bulunamadı'}${voices().length > 1 ? ` · ${voices().length} ses var, değiştirmek için dokun` : ''}</span></div><button class="mbtn" data-act="voiceTest">Dene</button></li>${tog('human', 'Gerçekçi gövde', 'Kapalıyken sade manken')}${tog('spin', 'Kamera kendiliğinden dönsün', 'Dokunmadığında hareketin çevresinde yavaşça döner')}${tog('warmup', 'Isınma', 'Başta 3 hareket')}${tog('finisher', 'Yağ yakım bitirişi', 'Sonda 4 dakika yüksek tempo')}${tog('stretch', 'Esneme', 'Sonda 3 hareket')}
+    <li data-act="voiceNext"><div><b>Ses</b><span>${voiceName() || 'Türkçe ses bulunamadı'}${voices().length > 1 ? ` · ${voices().length} ses var, değiştirmek için dokun` : ''}</span></div><button class="mbtn" data-act="voiceTest">Dene</button></li>${tog('lock', 'Tuşlu giriş', "Açılışta tuş takımı çıkar; 5'e üç kez basınca açılır")}${tog('human', 'Gerçekçi gövde', 'Kapalıyken sade manken')}${tog('spin', 'Kamera kendiliğinden dönsün', 'Dokunmadığında hareketin çevresinde yavaşça döner')}${tog('warmup', 'Isınma', 'Başta 3 hareket')}${tog('finisher', 'Yağ yakım bitirişi', 'Sonda 4 dakika yüksek tempo')}${tog('stretch', 'Esneme', 'Sonda 3 hareket')}
     <li data-act="goals"><div><b>Hedeflerimi düzenle</b><span>Bölge yıldızları ve program</span></div>${svg('chev', 'dim')}</li>
     <li data-act="shuffle"><div><b>Hareketleri yenile</b><span>Aynı yıldızlarla farklı hareketler; 4 haftada bir kendiliğinden yenilenir</span></div>${svg('chev', 'dim')}</li>
     ${deloadActive() ? '<li data-act="endDeload"><div><b>Hafif haftayı bitir</b><span>Normal set sayısına dön</span></div></li>' : '<li data-act="deload"><div><b>Hafif hafta başlat</b><span>7 gün boyunca birer set eksik</span></div></li>'}
@@ -334,7 +338,7 @@ function swapNow() {
 }
 function next() { stopTimer(); W.i++; if (W.i >= W.steps.length) return finish(); enterStep(); }
 function finish() {
-  stopTimer();
+  stopTimer(); S.active = null;
   const day = planDays()[W.di], notes = [], items = [], prs = [], had = new Set(badges().filter((b) => b.on).map((b) => b.id));
   const lvl0 = levelOf(replay().xp).lvl;
   let gain = 0;
@@ -354,7 +358,7 @@ function finish() {
 }
 function quit() {
   if (!confirm('Antrenmandan çıkılsın mı? Bu seansın kayıtları tutulmaz.')) return;
-  stopTimer(); hush(); keepAwake(false); W = null; route = { name: 'today' }; render();
+  stopTimer(); hush(); keepAwake(false); W = null; S.active = null; save(); route = { name: 'today' }; render();
 }
 
 function renderPlay() {
@@ -394,7 +398,25 @@ function renderPlay() {
     <button class="linkbtn" data-act="swapNow">Bu hareketi değiştir</button>`;
   }
   $('#panel').innerHTML = h;
+  persistW();
 }
+// Süren antrenmanı saklar: sayfa kapanırsa kaldığı yerden sürer.
+function persistW() {
+  const done = W.phase !== 'work';
+  S.active = { at: Date.now(), di: W.di, i: W.i + (done ? 1 : 0), elapsed: Math.round((Date.now() - W.t0) / 1000), res: W.res, eff: W.eff, tg: W.tg, newPR: W.newPR, deload: W.deload,
+    steps: W.steps.map(({ ex, ...r }) => ({ ...r, id: ex.id })) };
+  save();
+}
+function resumeWorkout() {
+  const A = S.active, pr0 = replay().pr, best = { ...pr0 };
+  for (const [id, sets] of Object.entries(A.res)) for (const r of sets) if (better(EX[id], r, best[id])) best[id] = r;
+  W = { di: A.di, steps: A.steps.filter((s) => EX[s.id]).map(({ id, ...r }) => ({ ...r, ex: EX[id] })), i: A.i, phase: 'work', res: A.res, eff: A.eff, tg: A.tg, best, pr0, newPR: A.newPR || {}, flash: '', tried: [], deload: A.deload,
+    t0: Date.now() - A.elapsed * 1000, val: 0, w: 0, left: 0, end: 0, running: false, iv: null, warned: false };
+  keepAwake(true); route = { name: 'play' }; render();
+  if (W.i >= W.steps.length) return finish();
+  enterStep();
+}
+const activeOk = () => S.active && Date.now() - S.active.at < 12 * 3600e3 && Object.keys(S.active.res || {}).length + S.active.i > 0;
 
 // ---------- Çizim ve olaylar ----------
 const TABS = [['today', 'Bugün', 'today'], ['lib', 'Hareketler', 'lib'], ['prog', 'İlerleme', 'prog'], ['set', 'Ayarlar', 'set']];
@@ -405,7 +427,7 @@ function render() {
   tabs.innerHTML = TABS.map(([r, label, ic]) => `<button class="${n === r ? 'on' : ''}" data-act="tab" data-r="${r}">${svg(ic)}<span>${label}</span></button>`).join('');
   if (n === 'play') {
     app.innerHTML = `<div class="player"><div class="pbar"><button class="icon" data-act="quit" aria-label="Çık">${svg('x')}</button><div class="ptrack"><i id="ptrack"></i></div><span id="pcount"></span></div>
-      <div class="stage" id="stage"></div><div class="panel" id="panel"></div></div>`;
+      <div class="stagewrap"><div class="stage" id="stage"></div></div><div class="panel" id="panel"></div></div>`;
     return;
   }
   app.innerHTML = n === 'today' ? today() : n === 'lib' ? library() : n === 'prog' ? progress() : n === 'set' ? settings() : n === 'done' ? doneScreen(route.r) : n === 'goals' ? goals() : detail(route.id);
@@ -428,7 +450,7 @@ document.addEventListener('click', (e) => {
     case 'back': route = route.from || { name: 'lib' }; return render();
     case 'home': route = { name: 'today' }; return render();
     case 'start': return startWorkout(selDay);
-    case 'goals': draft = { ...defStars(), ...(S.stars ? { yan: S.stars.karin ?? 3 } : {}), ...(S.stars || {}) }; route = { name: 'goals' }; return render();
+    case 'goals': draft = { ...defStars(), ...(S.stars ? { yan: S.stars.karin ?? 3, bel: S.stars.yan ?? S.stars.karin ?? 3 } : {}), ...(S.stars || {}) }; route = { name: 'goals' }; return render();
     case 'star': draft[d.r] = +d.n; return render();
     case 'saveGoals': setStars(draft); selDay = 0; route = { name: 'today' }; return render();
     case 'shuffle': reshuffle(); selDay = nextIdx(); route = { name: 'today' }; return render();
@@ -445,6 +467,9 @@ document.addEventListener('click', (e) => {
     case 'backupLater': { const t = new Date(Date.now() + 7 * 864e5); S.backupSnooze = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; save(); return render(); }
     case 'voiceTest': return say('Merhaba. Set bir. On iki tekrar, yedi kilo.', true);
     case 'voiceNext': nextVoice(); save(); say('Merhaba. Bu ses seçildi.', true); return render();
+    case 'resume': return resumeWorkout();
+    case 'dropActive': S.active = null; save(); return render();
+    case 'key': return lockKey(d.n);
     case 'doneSet': return setDone({ r: W.val, w: hasDb(cur().ex) ? W.w : 0 });
     case 'go': say('Başla.'); startTimer(); return renderPlay();
     case 'early': { const st = cur(), sec = Math.max(0, st.target - W.left); stopTimer(); return setDone({ sec }); }
@@ -476,6 +501,26 @@ document.addEventListener('change', async (e) => {
   try { replaceAll(JSON.parse(await e.target.files[0].text())); selDay = nextIdx(); alert('Yedek yüklendi.'); render(); }
   catch (err) { alert('Yedek yüklenemedi: ' + err.message); }
 });
+
+// ---------- Tuşlu hızlı giriş ----------
+const PIN = '555';
+let lockBuf = '';
+function showLock() {
+  if (!S.settings.lock || sessionStorage.getItem('es.ok')) return;
+  const el = document.createElement('div'); el.id = 'lock';
+  el.innerHTML = `<div class="lockin"><p class="eyebrow">Evde Spor</p><h1>Hoş geldin</h1><div class="dots"><i></i><i></i><i></i></div>
+    <div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, 'sil'].map((n) => (n === '' ? '<span></span>' : `<button data-act="key" data-n="${n}">${n === 'sil' ? '⌫' : n}</button>`)).join('')}</div></div>`;
+  document.body.appendChild(el);
+}
+function lockKey(n) {
+  const el = $('#lock'); if (!el) return;
+  lockBuf = n === 'sil' ? lockBuf.slice(0, -1) : (lockBuf + n).slice(-PIN.length);
+  el.querySelectorAll('.dots i').forEach((d, i) => d.classList.toggle('on', i < lockBuf.length));
+  if (lockBuf === PIN) { sessionStorage.setItem('es.ok', '1'); el.classList.add('out'); setTimeout(() => el.remove(), 220); }
+  else if (lockBuf.length === PIN.length) { el.classList.add('no'); setTimeout(() => { lockBuf = ''; el.classList.remove('no'); el.querySelectorAll('.dots i').forEach((d) => d.classList.remove('on')); }, 380); }
+}
+showLock();
+navigator.storage?.persist?.().catch(() => {}); // tarayıcı kayıtları kendiliğinden silmesin
 
 window.__es = { view, EX }; // tarayıcıdan poz denetimi için
 render();

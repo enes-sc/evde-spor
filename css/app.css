@@ -198,3 +198,15 @@ div.day { cursor: default; }
 .safe li { background: var(--card); border: 1px solid var(--line); border-left: 3px solid #ffb347; border-radius: 12px; padding: 11px 13px; }
 .safe b { display: block; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #ffb347; margin-bottom: 3px; }
 .safe span { font-size: 14.5px; line-height: 1.45; color: var(--text); }
+
+.stagewrap { position: relative; } .player .stagewrap { flex: 1; min-height: 220px; display: flex; } .player .stagewrap .stage { flex: 1; }
+/* Tuşlu giriş */
+#lock { position: fixed; inset: 0; z-index: 200; background: #0b0d12; display: flex; align-items: center; justify-content: center; transition: opacity .2s; }
+#lock.out { opacity: 0; } #lock .lockin { text-align: center; width: min(300px, 82vw); }
+#lock h1 { margin: 4px 0 22px; font-size: 30px; }
+#lock .dots { display: flex; gap: 14px; justify-content: center; margin-bottom: 30px; } #lock .dots i { width: 13px; height: 13px; border-radius: 50%; border: 2px solid #4a546b; }
+#lock .dots i.on { background: #ef6a45; border-color: #ef6a45; } #lock.no .dots { animation: shake .35s; }
+#lock .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+#lock .keys button { aspect-ratio: 1; border-radius: 50%; background: #1a1f2c; border: 1px solid #2a3142; font-size: 28px; font-weight: 600; color: #fff; }
+#lock .keys button:active { background: #ef6a45; }
+@keyframes shake { 25% { transform: translateX(-9px); } 75% { transform: translateX(9px); } }
