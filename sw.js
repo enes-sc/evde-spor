@@ -1,5 +1,5 @@
 // Önce ağ, olmazsa önbellek: güncellemeler hemen gelir, internetsiz de çalışır.
-const CACHE = 'evdespor-v10';
+const CACHE = 'evdespor-v11';
 const FILES = ['./', 'index.html', 'css/app.css', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-512.png',
   'js/app.js', 'js/data.js', 'js/poses.js', 'js/rig.js', 'js/human.js', 'models/insan.glb', 'models/doku/ten.jpg', 'models/doku/goz.png', 'models/doku/kas.png', 'models/doku/sac.png', 'vendor/addons/loaders/GLTFLoader.js', 'vendor/addons/utils/BufferGeometryUtils.js', 'vendor/addons/utils/SkeletonUtils.js', 'js/store.js', 'js/voice.js',
   'vendor/three.module.js', 'vendor/three.core.js', 'vendor/addons/controls/OrbitControls.js', 'vendor/addons/environments/RoomEnvironment.js'];

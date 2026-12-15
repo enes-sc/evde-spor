@@ -124,7 +124,7 @@ export class Human {
       let sh = -1;
       if (key === 'thigh') { const A = P['thigh_' + s], B2 = P['calf_' + s]; sh = (0.34 - along(A, B2)[0]) * A.distanceTo(B2); }
       else if (['pelvis', 'spine_01', 'spine_02', 'Root'].includes(key)) sh = (0.215 - (p.y - hipY) / H) * H;
-      aS[i] = sh; if (sh > 0) mus[i] = null;
+      aS[i] = -1; // şort kullanıcı isteğiyle kaldırıldı
       base.set([1, 1, 1], i * 3);
     }
     geo.setAttribute('aShort', new THREE.BufferAttribute(aS, 1));
