@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const T = 0.44, SH = 0.43, F = 0.33, ANKLE = 0.08;
-const PRIM = new THREE.Color(0xff5a36), SEC = new THREE.Color(0xffb347), SHORT = new THREE.Color(0x1d2230);
+const PRIM = new THREE.Color(0xff5a36), SEC = new THREE.Color(0xffb347), SHORT = new THREE.Color(0x2a2f3a);
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), M4 = () => new THREE.Matrix4();
 const UP = v3(0, 1, 0);
 const FINGERS = ['index', 'middle', 'ring', 'pinky'];
@@ -44,7 +44,17 @@ export class Human {
       if (n.startsWith('goz')) o.material = new THREE.MeshStandardMaterial({ map: tex('goz.png'), roughness: 0.25 });
       else if (n.startsWith('kas')) o.material = new THREE.MeshStandardMaterial({ map: tex('kas.png'), transparent: true, alphaTest: 0.35, roughness: 0.8, side: THREE.DoubleSide });
       else if (n.startsWith('sac')) { o.material = new THREE.MeshStandardMaterial({ map: tex('sac.png'), transparent: true, alphaTest: 0.3, roughness: 0.75, side: THREE.DoubleSide }); o.castShadow = true; }
-      else { mesh = o; o.castShadow = true; o.material = new THREE.MeshStandardMaterial({ map: tex('ten.jpg'), vertexColors: true, roughness: 0.62, metalness: 0 }); }
+      else { mesh = o; o.castShadow = true; o.material = new THREE.MeshPhysicalMaterial({ map: tex('ten.jpg'), vertexColors: true, roughness: 0.5, metalness: 0, specularIntensity: 0.45, sheen: 0.35, sheenRoughness: 0.45, sheenColor: new THREE.Color(0xff8f6e) });
+        o.material.map.anisotropy = 8;
+        // Şort parça gölgelendiricide çizilir: kenarı keskin, rengi tek, kas vurgusu üstüne taşmaz.
+        o.material.onBeforeCompile = (sh) => {
+          sh.uniforms.uShort = { value: SHORT };
+          sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aShort;\nvarying float vShort;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvShort = aShort;');
+          sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vShort;\nuniform vec3 uShort;')
+            .replace('#include <color_fragment>', '#include <color_fragment>\nfloat fwS = max(fwidth(vShort), 1e-5);\nfloat inS = smoothstep(-fwS, fwS, vShort);\nfloat hemS = inS * (1.0 - smoothstep(0.004, 0.009, vShort));\ndiffuseColor.rgb = mix(diffuseColor.rgb, uShort * (1.0 - 0.35 * hemS), inS);')
+            .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.92, inS);')
+            .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_SHEEN\nmaterial.sheenColor *= 1.0 - inS;\n#endif');
+        }; }
     });
     this.mesh = mesh; this.root.add(g.scene); g.scene.updateMatrixWorld(true);
     const sk = mesh.skeleton; this.bones = {}; this.rest = {}; this.pos = {}; this.order = sk.bones.map((b) => b.name);
@@ -90,7 +100,7 @@ export class Human {
   paint() {
     const m = this.mesh, geo = m.geometry, n = geo.attributes.position.count, P = this.pos, G = this.G;
     const si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight, names = this.order;
-    const base = (this.base = new Float32Array(n * 3)), mus = (this.mus = new Array(n).fill(null));
+    const aS = new Float32Array(n), base = (this.base = new Float32Array(n * 3)), mus = (this.mus = new Array(n).fill(null));
     const hipY = this.hip.y, shY = P.upperarm_l.y, H = shY - hipY, p = v3(), a = v3();
     for (let i = 0; i < n; i++) {
       let bi = 0, bw = -1; for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > bw) { bw = w; bi = si.getComponent(i, k); } }
@@ -110,13 +120,14 @@ export class Human {
         else k = !front || ax > wide * 0.5 ? (ax > wide * 1.2 ? 'omuz' : 'trapez') : null;
       }
       mus[i] = k;
-      // Şort: belden uyluğun üst üçte birine; kenarı yumuşak.
-      const ss = (e0, e1, x) => { const u = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return u * u * (3 - 2 * u); };
-      let sh = 0;
-      if (key === 'thigh') sh = 1 - ss(0.3, 0.36, along(P['thigh_' + s], P['calf_' + s])[0]);
-      else if (['pelvis', 'spine_01', 'spine_02', 'Root'].includes(key)) sh = 1 - ss(0.2, 0.235, (p.y - hipY) / H);
-      base.set([1 + (SHORT.r - 1) * sh, 1 + (SHORT.g - 1) * sh, 1 + (SHORT.b - 1) * sh], i * 3);
+      // Şort: belden uyluğun üst üçte birine. Kenara işaretli uzaklık (metre); kenar gölgelendiricide keskin çizilir.
+      let sh = -1;
+      if (key === 'thigh') { const A = P['thigh_' + s], B2 = P['calf_' + s]; sh = (0.34 - along(A, B2)[0]) * A.distanceTo(B2); }
+      else if (['pelvis', 'spine_01', 'spine_02', 'Root'].includes(key)) sh = (0.215 - (p.y - hipY) / H) * H;
+      aS[i] = sh; if (sh > 0) mus[i] = null;
+      base.set([1, 1, 1], i * 3);
     }
+    geo.setAttribute('aShort', new THREE.BufferAttribute(aS, 1));
     const idx = geo.index.array, nb = (this.nb = Array.from({ length: n }, () => []));
     for (let i = 0; i < idx.length; i += 3) { const [x, y, z] = [idx[i], idx[i + 1], idx[i + 2]]; nb[x].push(y, z); nb[y].push(x, z); nb[z].push(x, y); }
     geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
@@ -134,7 +145,7 @@ export class Human {
     const col = this.mesh.geometry.attributes.color, B = this.base;
     for (let i = 0; i < n; i++) {
       // Şortun altında vurgu zayıf kalır ki şort görünsün. Renk dokuyla çarpıldığı için vurgu 1'in üstüne taşabilir.
-      const dim = 0.4 + 0.6 * B[i * 3], a = Math.min(1, w[i * 2] * 1.15) * 0.8 * dim, b = Math.min(1, w[i * 2 + 1] * 1.15) * 0.62 * dim * (1 - a), r = 1 - a - b;
+      const dim = 1, a = Math.min(1, w[i * 2] * 1.15) * 0.8 * dim, b = Math.min(1, w[i * 2 + 1] * 1.15) * 0.62 * dim * (1 - a), r = 1 - a - b;
       col.setXYZ(i, B[i * 3] * r + PRIM.r * 1.5 * a + SEC.r * 1.5 * b, B[i * 3 + 1] * r + PRIM.g * 1.5 * a + SEC.g * 1.5 * b, B[i * 3 + 2] * r + PRIM.b * 1.5 * a + SEC.b * 1.5 * b);
     }
     col.needsUpdate = true;

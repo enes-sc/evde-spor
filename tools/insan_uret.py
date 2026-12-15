@@ -7,7 +7,7 @@ from bl_ext.user_default.mpfb.services.targetservice import TargetService
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'models')
 for o in list(bpy.data.objects): bpy.data.objects.remove(o)
 macro = TargetService.get_default_macro_info_dict()
-macro.update(gender=1.0, age=0.5, muscle=0.88, weight=0.5, proportions=0.75, height=0.55)
+macro.update(gender=1.0, age=0.5, muscle=0.96, weight=0.44, proportions=0.75, height=0.55)
 macro['race'] = {'asian': 0.0, 'caucasian': 1.0, 'african': 0.0}
 h = HumanService.create_human(mask_helpers=True, detailed_helpers=True, extra_vertex_groups=True, feet_on_ground=True, scale=0.1, macro_detail_dict=macro)
 bpy.context.view_layer.objects.active = h; h.select_set(True)
