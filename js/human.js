@@ -51,9 +51,7 @@ export class Human {
           sh.uniforms.uShort = { value: SHORT };
           sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aShort;\nvarying float vShort;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvShort = aShort;');
           sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vShort;\nuniform vec3 uShort;')
-            .replace('#include <color_fragment>', '#include <color_fragment>\nfloat fwS = max(fwidth(vShort), 1e-5);\nfloat inS = smoothstep(-fwS, fwS, vShort);\nfloat hemS = inS * (1.0 - smoothstep(0.004, 0.009, vShort));\ndiffuseColor.rgb = mix(diffuseColor.rgb, uShort * (1.0 - 0.35 * hemS), inS);')
-            .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.92, inS);')
-            .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_SHEEN\nmaterial.sheenColor *= 1.0 - inS;\n#endif');
+            .replace('#include <color_fragment>', '#include <color_fragment>\nif (vShort > 0.03) discard;');
         }; }
     });
     this.mesh = mesh; this.root.add(g.scene); g.scene.updateMatrixWorld(true);
@@ -100,7 +98,7 @@ export class Human {
   paint() {
     const m = this.mesh, geo = m.geometry, n = geo.attributes.position.count, P = this.pos, G = this.G;
     const si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight, names = this.order;
-    const aS = new Float32Array(n), base = (this.base = new Float32Array(n * 3)), mus = (this.mus = new Array(n).fill(null));
+    const aS = new Float32Array(n), hemT = new Float32Array(n), base = (this.base = new Float32Array(n * 3)), mus = (this.mus = new Array(n).fill(null));
     const hipY = this.hip.y, shY = P.upperarm_l.y, H = shY - hipY, p = v3(), a = v3();
     for (let i = 0; i < n; i++) {
       let bi = 0, bw = -1; for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > bw) { bw = w; bi = si.getComponent(i, k); } }
@@ -121,17 +119,55 @@ export class Human {
       }
       mus[i] = k;
       // Şort: belden uyluğun üst üçte birine. Kenara işaretli uzaklık (metre); kenar gölgelendiricide keskin çizilir.
-      let sh = -1;
-      if (key === 'thigh') { const A = P['thigh_' + s], B2 = P['calf_' + s]; sh = (0.34 - along(A, B2)[0]) * A.distanceTo(B2); }
-      else if (['pelvis', 'spine_01', 'spine_02', 'Root'].includes(key)) sh = (0.215 - (p.y - hipY) / H) * H;
-      aS[i] = sh; if (sh > 0) mus[i] = null;
+      let sh = -1, tq = 0;
+      if (!/^(upperarm|lowerarm|hand|thumb|index|middle|ring|pinky)/.test(key)) {
+        // Bel çizgisine ve paçaya uzaklığın küçüğü: kalçaya bağlı olup paçanın altında kalan köşeler şorta girmez.
+        const q = /^(thigh|calf|foot|ball)/.test(key) ? s : p.x * (P.thigh_l.x - P.thigh_r.x) >= 0 ? 'l' : 'r', A = P['thigh_' + q], B2 = P['calf_' + q];
+        tq = along(A, B2)[0]; sh = Math.min((0.215 - (p.y - hipY) / H) * H, (0.34 - tq) * A.distanceTo(B2));
+      }
+      aS[i] = sh; hemT[i] = Math.max(0, Math.min(1, tq / 0.34)); if (sh > 0) mus[i] = null;
       base.set([1, 1, 1], i * 3);
     }
     geo.setAttribute('aShort', new THREE.BufferAttribute(aS, 1));
+    this.shorts(aS, hemT);
     const idx = geo.index.array, nb = (this.nb = Array.from({ length: n }, () => []));
     for (let i = 0; i < idx.length; i += 3) { const [x, y, z] = [idx[i], idx[i + 1], idx[i + 2]]; nb[x].push(y, z); nb[y].push(x, z); nb[z].push(x, y); }
     geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
     this.highlight([], []);
+  }
+
+  // Şort: gövdenin kalça bölgesinden türetilen ayrı, hafif bol bir kumaş parçası.
+  // Ayrıntılar (kalça çizgisi, göbek) yumuşatılır, yüzey dışa alınır; kenarı gölgelendiricide keskin kesilir.
+  shorts(aS, hemT) {
+    const m = this.mesh, geo = m.geometry, pa = geo.attributes.position, n = pa.count, idx = geo.index.array;
+    // UV dikişlerinde çift olan köşeleri konuma göre birleştir.
+    const key = new Map(), w = new Int32Array(n), wp = [];
+    for (let i = 0; i < n; i++) { const k = Math.round(pa.getX(i) * 2e4) + '_' + Math.round(pa.getY(i) * 2e4) + '_' + Math.round(pa.getZ(i) * 2e4); let j = key.get(k); if (j == null) { j = wp.length; key.set(k, j); wp.push({ p: v3(pa.getX(i), pa.getY(i), pa.getZ(i)), s: aS[i], h: hemT[i], nb: new Set(), nr: v3() }); } else { wp[j].s = Math.max(wp[j].s, aS[i]); } w[i] = j; }
+    const tris = [];
+    for (let i = 0; i < idx.length; i += 3) { const [a, b, c] = [idx[i], idx[i + 1], idx[i + 2]]; if (aS[a] > 0 || aS[b] > 0 || aS[c] > 0) { tris.push(a, b, c); const [x, y, z] = [w[a], w[b], w[c]]; wp[x].nb.add(y).add(z); wp[y].nb.add(x).add(z); wp[z].nb.add(x).add(y); } }
+    const used = wp.filter((q) => q.nb.size);
+    for (let it = 0; it < 14; it++) {
+      for (const q of used) { q.t = v3(); for (const j of q.nb) q.t.add(wp[j].p); q.t.multiplyScalar(1 / q.nb.size); }
+      for (const q of used) q.p.lerp(q.t, 0.55);
+    }
+    const e1 = v3(), e2 = v3();
+    for (let i = 0; i < tris.length; i += 3) { const [A, B, C] = [wp[w[tris[i]]], wp[w[tris[i + 1]]], wp[w[tris[i + 2]]]]; e1.subVectors(B.p, A.p); e2.subVectors(C.p, A.p); e1.cross(e2); A.nr.add(e1); B.nr.add(e1); C.nr.add(e1); }
+    for (const q of used) q.p.addScaledVector(q.nr.normalize(), 0.02 + 0.016 * q.h);
+    const map = new Map(), pos = [], nor = [], si = [], sw = [], as = [], ind = [], gi = geo.attributes.skinIndex, gw = geo.attributes.skinWeight;
+    for (const i of tris) { let j = map.get(i); if (j == null) { j = pos.length / 3; map.set(i, j); const q = wp[w[i]]; pos.push(q.p.x, q.p.y, q.p.z); nor.push(q.nr.x, q.nr.y, q.nr.z); as.push(q.s); for (let k = 0; k < 4; k++) { si.push(gi.getComponent(i, k)); sw.push(gw.getComponent(i, k)); } } ind.push(j); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+    g.setAttribute('aShort', new THREE.Float32BufferAttribute(as, 1)); g.setIndex(ind);
+    const mat = new THREE.MeshStandardMaterial({ color: SHORT, roughness: 0.95, metalness: 0, side: THREE.DoubleSide });
+    mat.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aShort;\nvarying float vShort;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvShort = aShort;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vShort;')
+        .replace('#include <color_fragment>', '#include <color_fragment>\nif (vShort < 0.0) discard;\ndiffuseColor.rgb *= 1.0 - 0.3 * (1.0 - smoothstep(0.02, 0.023, vShort));\nif (!gl_FrontFacing) diffuseColor.rgb *= 0.55;');
+    };
+    const sm = new THREE.SkinnedMesh(g, mat); sm.frustumCulled = false; sm.castShadow = true;
+    m.parent.add(sm); sm.bind(m.skeleton, m.bindMatrix);
+    this.sort = sm;
   }
 
   highlight(prim = [], sec = []) {
